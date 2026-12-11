@@ -158,6 +158,7 @@
     <ClCompile Include="main\cheats\impl\src\velocity.cpp" />
     <ClCompile Include="main\cheats\impl\src\fullbright.cpp" />
     <ClCompile Include="main\cheats\impl\src\streamproof.cpp" />
+    <ClCompile Include="main\cheats\impl\src\autodestruct.cpp" />
     <ClCompile Include="main\cheats\impl\src\nofall.cpp" />
     <ClCompile Include="main\cheats\impl\src\fastplace.cpp" />
     <ClCompile Include="main\cheats\impl\src\nohurtcam.cpp" />
