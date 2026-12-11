@@ -66,4 +66,9 @@ namespace config {
     std::string get_dir();
     void save_last(const std::string& name);
     bool load_last();
+
+    std::string get_dir_for_server(const std::string& server_ip);
+    bool save(const std::string& name, const std::string& server_ip);
+    bool load(const std::string& name, const std::string& server_ip);
+    std::vector<std::string> list(const std::string& server_ip);
 }

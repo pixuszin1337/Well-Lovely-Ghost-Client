@@ -63,6 +63,8 @@ namespace sdk {
 		/// vanilla: forward = W(+1)/S(-1), strafe = A(+1)/D(-1).
 		/// Retorna false se não resolver os campos (caller usa fallback).
 		bool get_move_input(jobject mc, float& forward, float& strafe);
+
+		std::string get_server_ip(jobject mc);
 	};
 
 	extern std::unique_ptr<c_minecraft> instance;

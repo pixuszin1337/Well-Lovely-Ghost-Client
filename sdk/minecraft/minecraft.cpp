@@ -1,6 +1,7 @@
 #include "minecraft.h"
 #include "../../main/welllovely.h"
 #include "../utils/wl_log.h"
+#include "jni_cache.h"
 
 std::unique_ptr<sdk::c_minecraft> sdk::instance;
 
@@ -852,4 +853,43 @@ void sdk::c_minecraft::send_open_inventory_packet(jobject mc)
 	env->DeleteLocalRef(pkt);
 	env->DeleteLocalRef(state);
 	env->DeleteLocalRef(player);
+}
+
+std::string sdk::c_minecraft::get_server_ip(jobject mc)
+{
+	auto env = welllovely::instance->get_env();
+	if (!env || !mc) return "";
+
+	auto mc_cls = env->GetObjectClass(mc);
+	auto mid = jni_cache::method(env, mc_cls,
+		CUSTOM_CLIENT ? xorstr_("getCurrentServerData") : BADLION_CLIENT ? xorstr_("C") : xorstr_("func_147104_D"),
+		CUSTOM_CLIENT ? xorstr_("()Lnet/minecraft/client/multiplayer/ServerData;") :
+		BADLION_CLIENT ? xorstr_("()Lbhy;") :
+		xorstr_("()Lnet/minecraft/client/multiplayer/ServerData;"));
+	env->DeleteLocalRef(mc_cls);
+
+	if (!mid) { env->ExceptionClear(); return ""; }
+
+	auto server_data = env->CallObjectMethod(mc, mid);
+	if (!server_data) return "";
+
+	auto sd_cls = env->GetObjectClass(server_data);
+	auto ip_fid = jni_cache::field(env, sd_cls,
+		CUSTOM_CLIENT ? xorstr_("serverIP") : BADLION_CLIENT ? xorstr_("a") : xorstr_("field_78845_b"),
+		xorstr_("Ljava/lang/String;"));
+	env->DeleteLocalRef(sd_cls);
+
+	if (!ip_fid) { env->ExceptionClear(); env->DeleteLocalRef(server_data); return ""; }
+
+	auto jstr = (jstring)env->GetObjectField(server_data, ip_fid);
+	env->DeleteLocalRef(server_data);
+
+	if (!jstr) return "";
+
+	const char* chars = env->GetStringUTFChars(jstr, nullptr);
+	std::string result = chars ? chars : "";
+	env->ReleaseStringUTFChars(jstr, chars);
+	env->DeleteLocalRef(jstr);
+
+	return result;
 }
