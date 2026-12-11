@@ -5,9 +5,16 @@
 #include "../../../../sdk/utils/wl_log.h"
 #include <chrono>
 
+/// Refill (FDP: Refill.kt) — repõe a hotbar com sopa/poção de cura vinda do
+/// inventário (slots 9-35) via windowClick shift-click (mode 1), SEM abrir GUI.
+/// Guard: com qualquer tela aberta (currentScreen != null) não clica — a janela
+/// ativa pode ser outra (baú etc) e o clique ia pro lugar errado.
+/// Metadatas de poção de cura 1.8.9 (lista roubada do FDP): Healing I/II,
+/// Regen I/Extended/II e as versões splash (16384 | tipo).
+
 class c_refill : public c_module {
-	int m_mode = 0;
-	int m_min_items = 2;
+	int m_mode = 0;        /// 0 = soup, 1 = potion
+	int m_min_items = 2;   /// manter pelo menos N no hotbar
 	int m_delay_ms = 200;
 
 	jfieldID m_inv_fid = nullptr;
@@ -23,10 +30,10 @@ class c_refill : public c_module {
 	static bool is_heal_potion_meta(int meta)
 	{
 		static const int heal_meta[] = {
-			8193, 8257, 8225,
-			16385, 16449, 16417,
-			8197, 8229,
-			16389, 16421
+			8193, 8257, 8225,      /// Regen I, Extended, II
+			16385, 16449, 16417,   /// Splash Regen I, Extended, II
+			8197, 8229,            /// Healing I, II
+			16389, 16421           /// Splash Healing I, II
 		};
 
 		for (int m : heal_meta)
@@ -46,6 +53,7 @@ public:
 		auto env = welllovely::instance->get_env();
 		auto player = ctx->local->get_object();
 
+		/// Com GUI aberta não mexe (janela ativa pode não ser a 0).
 		auto screen = sdk::instance->get_current_screen(ctx->minecraft);
 		if (screen)
 		{
@@ -80,6 +88,7 @@ public:
 					xorstr_("()Lnet/minecraft/item/Item;"));
 				if (!m_getitem_mid && env->ExceptionCheck()) env->ExceptionClear();
 
+				/// ItemStack.getMetadata() — SRG func_77960_j.
 				m_getmeta_mid = env->GetMethodID(stack_cls,
 					CUSTOM_CLIENT ? xorstr_("getMetadata") : BADLION_CLIENT ? xorstr_("i") : xorstr_("func_77960_j"),
 					xorstr_("()I"));
@@ -92,7 +101,7 @@ public:
 				!BADLION_CLIENT ? xorstr_("net.minecraft.item.Item") : xorstr_("afp"));
 			if (item_cls)
 			{
-
+				/// CallStatic*Method exige a classe EXATA onde o jmethodID foi resolvido.
 				m_getid_mid = env->GetStaticMethodID(item_cls,
 					CUSTOM_CLIENT ? xorstr_("getIdFromItem") : BADLION_CLIENT ? xorstr_("b") : xorstr_("func_150891_b"),
 					xorstr_("(Lnet/minecraft/item/Item;)I"));
@@ -128,8 +137,9 @@ public:
 		jsize len = env->GetArrayLength(arr);
 		if (len > 36) len = 36;
 
-		const int target_id = (m_mode == 0) ? 282 : 373;
+		const int target_id = (m_mode == 0) ? 282 : 373; /// sopa / poção
 
+		/// conta o item na hotbar; acha um no storage
 		int hotbar_count = 0;
 		int storage_slot = -1;
 
@@ -186,6 +196,7 @@ public:
 		wl::log_throttled("refill_scan", 1000, "REFILL: mode=%d hotbar=%d min=%d storage=%d",
 			m_mode, hotbar_count, m_min_items, storage_slot);
 
+		/// hotbar já tem o bastante ou não tem no storage — nada a fazer.
 		if (hotbar_count >= m_min_items || storage_slot < 0)
 			return;
 

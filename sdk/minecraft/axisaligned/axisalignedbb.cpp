@@ -2,6 +2,33 @@
 
 #include "../../../main/welllovely.h"
 
+jfieldID c_axisalignedbb::s_minX = nullptr;
+jfieldID c_axisalignedbb::s_minY = nullptr;
+jfieldID c_axisalignedbb::s_minZ = nullptr;
+jfieldID c_axisalignedbb::s_maxX = nullptr;
+jfieldID c_axisalignedbb::s_maxY = nullptr;
+jfieldID c_axisalignedbb::s_maxZ = nullptr;
+bool c_axisalignedbb::s_resolved = false;
+
+void c_axisalignedbb::resolve_fields(JNIEnv* env, jobject obj)
+{
+	if (s_resolved) return;
+
+	auto cls = env->GetObjectClass(obj);
+
+	s_minX = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("minX") : BADLION_CLIENT ? xorstr_("a") : xorstr_("field_72340_a"), xorstr_("D"));
+	s_minY = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("minY") : BADLION_CLIENT ? xorstr_("b") : xorstr_("field_72338_b"), xorstr_("D"));
+	s_minZ = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("minZ") : BADLION_CLIENT ? xorstr_("c") : xorstr_("field_72339_c"), xorstr_("D"));
+
+	s_maxX = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("maxX") : BADLION_CLIENT ? xorstr_("d") : xorstr_("field_72336_d"), xorstr_("D"));
+	s_maxY = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("maxY") : BADLION_CLIENT ? xorstr_("e") : xorstr_("field_72337_e"), xorstr_("D"));
+	s_maxZ = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("maxZ") : BADLION_CLIENT ? xorstr_("f") : xorstr_("field_72334_f"), xorstr_("D"));
+
+	env->DeleteLocalRef(cls);
+
+	s_resolved = (s_minX && s_minY && s_minZ && s_maxX && s_maxY && s_maxZ);
+}
+
 c_axisalignedbb::c_axisalignedbb(jobject obj)
 {
 	axis_aligned_obj = obj;
@@ -14,26 +41,19 @@ c_axisalignedbb::~c_axisalignedbb()
 
 s_axisalignedbb c_axisalignedbb::get_native_boundingbox()
 {
-	auto this_clazz = welllovely::instance->get_env()->GetObjectClass(axis_aligned_obj);
-
-	auto minX_fid = welllovely::instance->get_env()->GetFieldID(this_clazz, CUSTOM_CLIENT ? xorstr_("minX") : BADLION_CLIENT ? xorstr_("a") : xorstr_("field_72340_a"), xorstr_("D")),
-		minY_fid = welllovely::instance->get_env()->GetFieldID(this_clazz, CUSTOM_CLIENT ? xorstr_("minY") : BADLION_CLIENT ? xorstr_("b") : xorstr_("field_72338_b"), xorstr_("D")),
-		minZ_fid = welllovely::instance->get_env()->GetFieldID(this_clazz, CUSTOM_CLIENT ? xorstr_("minZ") : BADLION_CLIENT ? xorstr_("c") : xorstr_("field_72339_c"), xorstr_("D"));
-
-	auto maxX_fid = welllovely::instance->get_env()->GetFieldID(this_clazz, CUSTOM_CLIENT ? xorstr_("maxX") : BADLION_CLIENT ? xorstr_("d") : xorstr_("field_72336_d"), xorstr_("D")),
-		maxY_fid = welllovely::instance->get_env()->GetFieldID(this_clazz, CUSTOM_CLIENT ? xorstr_("maxY") : BADLION_CLIENT ? xorstr_("e") : xorstr_("field_72337_e"), xorstr_("D")),
-		maxZ_fid = welllovely::instance->get_env()->GetFieldID(this_clazz, CUSTOM_CLIENT ? xorstr_("maxZ") : BADLION_CLIENT ? xorstr_("f") : xorstr_("field_72334_f"), xorstr_("D"));
-
-	welllovely::instance->get_env()->DeleteLocalRef(this_clazz);
+	auto env = welllovely::instance->get_env();
+	resolve_fields(env, axis_aligned_obj);
 
 	s_axisalignedbb bb{};
-	bb.minX = welllovely::instance->get_env()->GetDoubleField(axis_aligned_obj, minX_fid);
-	bb.minY = welllovely::instance->get_env()->GetDoubleField(axis_aligned_obj, minY_fid);
-	bb.minZ = welllovely::instance->get_env()->GetDoubleField(axis_aligned_obj, minZ_fid);
+	if (!s_resolved) return bb;
 
-	bb.maxX = welllovely::instance->get_env()->GetDoubleField(axis_aligned_obj, maxX_fid);
-	bb.maxY = welllovely::instance->get_env()->GetDoubleField(axis_aligned_obj, maxY_fid);
-	bb.maxZ = welllovely::instance->get_env()->GetDoubleField(axis_aligned_obj, maxZ_fid);
+	bb.minX = env->GetDoubleField(axis_aligned_obj, s_minX);
+	bb.minY = env->GetDoubleField(axis_aligned_obj, s_minY);
+	bb.minZ = env->GetDoubleField(axis_aligned_obj, s_minZ);
+
+	bb.maxX = env->GetDoubleField(axis_aligned_obj, s_maxX);
+	bb.maxY = env->GetDoubleField(axis_aligned_obj, s_maxY);
+	bb.maxZ = env->GetDoubleField(axis_aligned_obj, s_maxZ);
 
 	return bb;
 }
@@ -45,24 +65,15 @@ void c_axisalignedbb::set_native_boundingbox(s_axisalignedbb target)
 
 void c_axisalignedbb::set(double minX, double minY, double minZ, double maxX, double maxY, double maxZ)
 {
-	auto this_clazz = welllovely::instance->get_env()->GetObjectClass(axis_aligned_obj);
+	auto env = welllovely::instance->get_env();
+	resolve_fields(env, axis_aligned_obj);
+	if (!s_resolved) return;
 
-	auto minX_fid = welllovely::instance->get_env()->GetFieldID(this_clazz, CUSTOM_CLIENT ? xorstr_("minX") : BADLION_CLIENT ? xorstr_("a") : xorstr_("field_72340_a"), xorstr_("D")),
-		minY_fid = welllovely::instance->get_env()->GetFieldID(this_clazz, CUSTOM_CLIENT ? xorstr_("minY") : BADLION_CLIENT ? xorstr_("b") : xorstr_("field_72338_b"), xorstr_("D")),
-		minZ_fid = welllovely::instance->get_env()->GetFieldID(this_clazz, CUSTOM_CLIENT ? xorstr_("minZ") : BADLION_CLIENT ? xorstr_("c") : xorstr_("field_72339_c"), xorstr_("D"));
+	env->SetDoubleField(axis_aligned_obj, s_minX, minX);
+	env->SetDoubleField(axis_aligned_obj, s_minY, minY);
+	env->SetDoubleField(axis_aligned_obj, s_minZ, minZ);
 
-	auto maxX_fid = welllovely::instance->get_env()->GetFieldID(this_clazz, CUSTOM_CLIENT ? xorstr_("maxX") : BADLION_CLIENT ? xorstr_("d") : xorstr_("field_72336_d"), xorstr_("D")),
-		maxY_fid = welllovely::instance->get_env()->GetFieldID(this_clazz, CUSTOM_CLIENT ? xorstr_("maxY") : BADLION_CLIENT ? xorstr_("e") : xorstr_("field_72337_e"), xorstr_("D")),
-		maxZ_fid = welllovely::instance->get_env()->GetFieldID(this_clazz, CUSTOM_CLIENT ? xorstr_("maxZ") : BADLION_CLIENT ? xorstr_("f") : xorstr_("field_72334_f"), xorstr_("D"));
-
-	welllovely::instance->get_env()->DeleteLocalRef(this_clazz);
-
-	welllovely::instance->get_env()->SetDoubleField(axis_aligned_obj, minX_fid, minX);
-	welllovely::instance->get_env()->SetDoubleField(axis_aligned_obj, minY_fid, minY);
-	welllovely::instance->get_env()->SetDoubleField(axis_aligned_obj, minZ_fid, minZ);
-
-	welllovely::instance->get_env()->SetDoubleField(axis_aligned_obj, maxX_fid, maxX);
-	welllovely::instance->get_env()->SetDoubleField(axis_aligned_obj, maxY_fid, maxY);
-	welllovely::instance->get_env()->SetDoubleField(axis_aligned_obj, maxZ_fid, maxZ);
-
+	env->SetDoubleField(axis_aligned_obj, s_maxX, maxX);
+	env->SetDoubleField(axis_aligned_obj, s_maxY, maxY);
+	env->SetDoubleField(axis_aligned_obj, s_maxZ, maxZ);
 }

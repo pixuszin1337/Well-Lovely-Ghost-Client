@@ -6,6 +6,14 @@
 #include <cmath>
 #include <vector>
 
+/// Trajectories (FDP: Trajectories.kt) — desenha o arco previsto do projétil
+/// na mão (arco carregado, snowball, ovo, pearl, splash, vara de pesca) e o
+/// ponto de queda.
+/// Física por tick (a mesma do vanilla/FDP):
+///   pos += motion; motion *= drag; motion.y -= gravity
+/// Colisão: bloco sólido no destino do passo (is_air_block — em vez do
+/// rayTraceBlocks do FDP, que seria JNI pesado; corta quinas mínimas).
+
 class c_trajectories : public c_module {
 	sdk::c_render m_render;
 	bool m_always_show_bow = false;
@@ -53,6 +61,7 @@ public:
 			return;
 		}
 
+		/// ---- resolve fids ----
 		if (!m_resolved)
 		{
 			m_resolved = true;
@@ -140,6 +149,7 @@ public:
 			return;
 		}
 
+		/// ---- item na mão -> tipo de projétil ----
 		jint cur = env->GetIntField(inv, m_cur_fid);
 		auto arr = reinterpret_cast<jobjectArray>(env->GetObjectField(inv, m_main_fid));
 		env->DeleteLocalRef(inv);
@@ -180,7 +190,7 @@ public:
 		bool valid = false;
 		projectile_type type{};
 
-		if (item_id == 261)
+		if (item_id == 261) /// bow (261 = arco; 262 = FLECHA — nao confundir)
 		{
 			jint use_count = 0;
 			bool using_item = false;
@@ -209,19 +219,19 @@ public:
 		}
 		else if (item_id == 332 || item_id == 344 || item_id == 368)
 		{
-
+			/// snowball / egg / ender pearl
 			type = { 0.03f, 0.99f, 1.5f };
 			valid = true;
 		}
 		else if (item_id == 373 && (meta & 0x4000))
 		{
-
+			/// splash potion
 			type = { 0.05f, 0.99f, 0.75f };
 			valid = true;
 		}
 		else if (item_id == 346)
 		{
-
+			/// fishing rod
 			type = { 0.03f, 0.92f, 1.5f };
 			valid = true;
 		}
@@ -232,6 +242,7 @@ public:
 			return;
 		}
 
+		/// ---- simulacao ----
 		float yaw = local->get_yaw();
 		float pitch = local->get_pitch();
 
@@ -285,6 +296,7 @@ public:
 				break;
 		}
 
+		/// ---- desenho ----
 		std::vector<ImVec2> screen;
 		screen.reserve(points.size());
 
@@ -301,6 +313,7 @@ public:
 			draw->AddPolyline(screen.data(), (int)screen.size(),
 				IM_COL32(255, 255, 255, 200), 0, 2.0f);
 
+			/// bolinha marcando o fim da trajetoria
 			draw->AddCircleFilled(screen.back(), 4.0f, IM_COL32(255, 255, 255, 230), 12);
 			draw->AddCircle(screen.back(), 5.0f, IM_COL32(0, 0, 0, 180), 12, 2.0f);
 		}

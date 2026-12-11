@@ -10,6 +10,11 @@ struct s_axisalignedbb {
 class c_axisalignedbb {
 private:
 	jobject axis_aligned_obj;
+
+	static jfieldID s_minX, s_minY, s_minZ, s_maxX, s_maxY, s_maxZ;
+	static bool s_resolved;
+	static void resolve_fields(JNIEnv* env, jobject obj);
+
 public:
 	c_axisalignedbb(jobject);
 	~c_axisalignedbb();

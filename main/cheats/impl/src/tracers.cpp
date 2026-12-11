@@ -2,6 +2,8 @@
 #include "../headers/friends.h"
 #include "../headers/antibot.h"
 
+/// Mesmo esqueleto do ESP (roda na thread de render), só que em vez de desenhar a caixa
+/// desenha uma linha da base central da tela até os pés projetados de cada player.
 void c_tracers::on_draw(ImDrawList* draw)
 {
 	auto env = welllovely::instance->get_env();
@@ -26,7 +28,7 @@ void c_tracers::on_draw(ImDrawList* draw)
 
 	if (local->get_object() && world->get_object())
 	{
-
+		/// origem = meio da borda de baixo (viewport = {x, y, largura, altura}; pixels top-left)
 		const float ox = view.viewport[0] + view.viewport[2] * 0.5f;
 		const float oy = static_cast<float>(view.viewport[1] + view.viewport[3]);
 
@@ -59,6 +61,7 @@ void c_tracers::on_draw(ImDrawList* draw)
 			bool is_friend = c_friends::is_friend(player->get_name());
 			const ImU32 line_col = is_friend ? IM_COL32(100, 255, 100, 255) : col;
 
+			/// contorno preto por baixo + linha na cor do ESP (mesmo estilo da box)
 			draw->AddLine(ImVec2(ox, oy), ImVec2(box.feet_x, box.feet_y), IM_COL32(0, 0, 0, 180), 3.0f);
 			draw->AddLine(ImVec2(ox, oy), ImVec2(box.feet_x, box.feet_y), line_col, 1.5f);
 		}

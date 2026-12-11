@@ -7,6 +7,11 @@
 #include <vector>
 #include <array>
 
+/// Chest ESP — caixas laranjas nos baús carregados (através de parede).
+/// Escaneia world.loadedTileEntityList (lista de tile entities dos chunks
+/// carregados), filtra TileEntityChest (IsInstanceOf), cacheia as posições a
+/// cada 500ms e desenha com a projeção compartilhada (project_box).
+
 class c_chestesp : public c_module {
 	sdk::c_render m_render;
 
@@ -74,7 +79,7 @@ public:
 				!BADLION_CLIENT ? xorstr_("net.minecraft.tileentity.TileEntity") : xorstr_("aqi"));
 			if (local_te)
 			{
-
+				/// TileEntity.pos (BlockPos)
 				m_pos_fid = env->GetFieldID(local_te,
 					CUSTOM_CLIENT ? xorstr_("pos") : BADLION_CLIENT ? xorstr_("b") : xorstr_("field_174879_c"),
 					!BADLION_CLIENT ? xorstr_("Lnet/minecraft/util/BlockPos;") : xorstr_("Ldt;"));
@@ -82,7 +87,10 @@ public:
 
 				if (m_pos_fid)
 				{
-
+					/// BlockPos.getX/getY/getZ (SRG func_177958_n/o/p) — metodos,
+					/// resolvidos DIRETO na classe BlockPos. NUNCA GetObjectField
+					/// numa jclass (ler campo de instancia em classe = erro FATAL
+					/// do JNI — foi o crash da versao anterior).
 					auto bp_cls = welllovely::instance->find_class_quiet(
 						!BADLION_CLIENT ? xorstr_("net.minecraft.util.BlockPos") : xorstr_("dt"));
 					if (bp_cls)

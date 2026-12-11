@@ -114,6 +114,18 @@
     <ClCompile Include="main\cheats\impl\src\strafe.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="main\cheats\impl\src\backtrack.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="main\cheats\impl\src\hitselect.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="main\cheats\impl\src\reachlimiter.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="main\cheats\impl\src\clickassist.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="sdk\input\input_hook.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -206,9 +218,6 @@
     <ClInclude Include="sdk\libraries\imgui\imstb_truetype.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="sdk\mapper\mapper.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="sdk\minecraft\axisaligned\axisalignedbb.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -261,6 +270,18 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="main\cheats\impl\headers\strafe.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="main\cheats\impl\headers\backtrack.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="main\cheats\impl\headers\hitselect.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="main\cheats\impl\headers\reachlimiter.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="main\cheats\impl\headers\clickassist.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

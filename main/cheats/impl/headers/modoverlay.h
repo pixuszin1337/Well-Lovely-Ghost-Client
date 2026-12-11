@@ -5,6 +5,9 @@
 #include <algorithm>
 #include <vector>
 
+/// Mod Overlay — HUD no canto superior direito listando os módulos habilitados.
+/// Pura leitura do registry do module_manager + ImGui — sem JNI.
+
 class c_modoverlay : public c_module {
 public:
 	c_modoverlay() : c_module(xorstr_("Mod Overlay"), e_category::render) {}
@@ -14,6 +17,7 @@ public:
 		if (!modules::instance)
 			return;
 
+		/// Com o menu aberto o HUD se repete com a sidebar — esconde.
 		if (welllovely::instance->b_open)
 			return;
 

@@ -43,7 +43,7 @@ void c_autoclicker::on_tick(std::shared_ptr<c_context> ctx)
 	m_click_pending = true;
 	m_up_timer.reset();
 
-	float ms = auth::decode_float(m_ms_base, auth::session_key());
+	float ms = m_ms_base;
 	if (m_mode == 0)
 	{
 		m_next_delay = static_cast<long>(ms / m_cps);

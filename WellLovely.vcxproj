@@ -171,6 +171,10 @@
     <ClCompile Include="main\cheats\impl\src\reach.cpp" />
     <ClCompile Include="main\cheats\impl\src\sprint.cpp" />
     <ClCompile Include="main\cheats\impl\src\strafe.cpp" />
+    <ClCompile Include="main\cheats\impl\src\backtrack.cpp" />
+    <ClCompile Include="main\cheats\impl\src\hitselect.cpp" />
+    <ClCompile Include="main\cheats\impl\src\reachlimiter.cpp" />
+    <ClCompile Include="main\cheats\impl\src\clickassist.cpp" />
     <ClCompile Include="main\cheats\config.cpp" />
     <ClCompile Include="main\welllovely.cpp" />
     <ClCompile Include="main\hooks\swap_buffers.cpp" />
@@ -194,7 +198,6 @@
     <ClCompile Include="sdk\input\input_hook.cpp" />
     <ClCompile Include="sdk\antidebug\antidebug.cpp" />
     <ClCompile Include="sdk\antidump\antidump.cpp" />
-    <ClCompile Include="sdk\auth\auth.cpp" />
     <ClCompile Include="sdk\integrity\integrity.cpp" />
     <ClCompile Include="sdk\syscall\syscall.cpp" />
     <ClCompile Include="sdk\api\api.cpp" />
@@ -229,6 +232,10 @@
     <ClInclude Include="main\cheats\impl\headers\reach.h" />
     <ClInclude Include="main\cheats\impl\headers\sprint.h" />
     <ClInclude Include="main\cheats\impl\headers\strafe.h" />
+    <ClInclude Include="main\cheats\impl\headers\backtrack.h" />
+    <ClInclude Include="main\cheats\impl\headers\hitselect.h" />
+    <ClInclude Include="main\cheats\impl\headers\reachlimiter.h" />
+    <ClInclude Include="main\cheats\impl\headers\clickassist.h" />
     <ClInclude Include="main\welllovely.h" />
     <ClInclude Include="main\hooks\veh_hook.h" />
     <ClInclude Include="main\ui.h" />
@@ -254,7 +261,6 @@
     <ClInclude Include="sdk\libraries\imgui\imstb_textedit.h" />
     <ClInclude Include="sdk\libraries\imgui\imstb_truetype.h" />
     <ClInclude Include="sdk\libraries\xorstr.h" />
-    <ClInclude Include="sdk\mapper\mapper.h" />
     <ClInclude Include="sdk\minecraft\axisaligned\axisalignedbb.h" />
     <ClInclude Include="sdk\minecraft\minecraft.h" />
     <ClInclude Include="sdk\minecraft\player\player.h" />

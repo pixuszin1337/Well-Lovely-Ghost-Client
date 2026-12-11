@@ -3,6 +3,11 @@
 #include "impl.h"
 #include "../../module.h"
 
+/// Bridge Assist — "segura o RMB" por voce durante a bridging: com um bloco
+/// na mao, olhando pro chao (pitch alto) e no chao, dispara o uso continuo
+/// (right click + keyBindUseItem.pressed) — equivale a segurar o direito
+/// perfeitamente enquanto voce so se preocupa em andar de costas/sneak.
+
 class c_bridgeassist : public c_module {
 	bool m_active = false;
 	float m_min_pitch = 60.0f;

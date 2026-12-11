@@ -5,6 +5,13 @@
 #include <chrono>
 #include <cmath>
 
+/// Clutch — MLG automatico: caindo, olha pro chao e coloca um bloco embaixo
+/// de si na altura certa (usa a maquina de estados do Auto Pot).
+///  IDLE   -> caindo rapido (motionY < -0.5, fallDistance > 3) e chao a
+///            0.5-2.5 blocos? troca pro slot de bloco + pitch 90
+///  ARMED  -> ~100ms (2 ticks: rotacao chega antes do place) -> right click
+///  PLACE  -> ~100ms -> restaura pitch/slot. Se ainda caindo, reinicia.
+
 class c_clutch : public c_module {
 	enum class e_state { idle, armed, placed };
 
@@ -55,6 +62,7 @@ class c_clutch : public c_module {
 				jint id = env->CallStaticIntMethod(m_item_class, m_getid_mid, item);
 				if (env->ExceptionCheck()) { env->ExceptionClear(); id = -1; }
 
+				/// item de bloco (ids < 256)
 				if (id >= 1 && id <= 255)
 					found = (int)i;
 
@@ -131,6 +139,7 @@ public:
 			if (ctx->local->get_fall_distance() < 3.0f)
 				return;
 
+			/// altura ate o chao (primeiro bloco solido sob os pes)
 			auto pos = ctx->local->get_position();
 			int bx = (int)std::floor(pos.x);
 			int bz = (int)std::floor(pos.z);
@@ -147,12 +156,13 @@ public:
 			}
 
 			if (ground < 0.0)
-				return;
+				return; /// void
 
 			double dist = pos.y - ground;
 			if (dist < 0.5 || dist > 2.5)
 				return;
 
+			/// resolve inventory (uma vez)
 			if (!m_resolved)
 			{
 				m_resolved = true;

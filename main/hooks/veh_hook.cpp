@@ -114,4 +114,4 @@ void remove()
 	in_original = false;
 }
 
-}
+} // namespace veh

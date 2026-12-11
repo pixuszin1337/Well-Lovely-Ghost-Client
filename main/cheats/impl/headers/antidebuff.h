@@ -4,6 +4,14 @@
 #include "../../module.h"
 #include <chrono>
 
+/// Anti Debuff — remove efeitos negativos de poção no client.
+/// O mapa de efeitos ativos (activePotionsMap: HashMap<Integer, PotionEffect>)
+/// vive na entidade; isPotionActive() lê dele. Removendo as chaves dos efeitos
+/// ruins, o client para de aplicar slowdown/cegueura/etc. O server não reenvia
+/// efeito sem mudança, então a remoção persiste até um novo efeito chegar.
+/// IDs 1.8.9: 2=slowdown 4=mining fatigue 9=nausea 15=blindness
+///            17=hunger 18=weakness 19=poison 20=wither
+
 class c_antidebuff : public c_module {
 	jfieldID m_map_fid = nullptr;
 	jclass m_integer_cls = nullptr;
@@ -20,6 +28,7 @@ public:
 		if (!ctx->local->get_object())
 			return;
 
+		/// Efeito muda raramente — 150ms de intervalo basta e poupa JNI (loop é 1kHz).
 		auto now = std::chrono::steady_clock::now();
 		if (now - m_last_run < std::chrono::milliseconds(150))
 			return;

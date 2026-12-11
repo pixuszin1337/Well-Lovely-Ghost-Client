@@ -1,5 +1,9 @@
 #pragma once
 
+/*
+	Includes principais do WellLovely — juntos aqui pra não ter que repetir em todo arquivo.
+*/
+
 #include <Windows.h>
 #include <thread>
 #include <memory>
@@ -20,9 +24,15 @@
 #define M_PI 3.14159265358979323846
 #endif
 
+/// Quando true, usa nomes Notch (ofuscados) para classes/campos/métodos do MC.
+/// Setado automaticamente no attach() quando o cliente é Vanilla (sem Forge).
+/// O nome "BADLION" é legado — atua como flag de "usar mapeamentos Notch".
 inline auto BADLION_CLIENT = false;
 inline auto CUSTOM_CLIENT = false;
 
+/// DEBUG: quando true, pula hook de SwapBuffers + WndProc (sem menu/ESP).
+/// O loop JNI (modulos) continua rodando normalmente.
+/// Usar pra isolar se o crash no alt-tab vem dos hooks visuais ou do JNI/JVMTI.
 inline constexpr auto SKIP_RENDER_HOOKS = false;
 
 #include <gl/GL.h>
@@ -38,5 +48,4 @@ inline constexpr auto SKIP_RENDER_HOOKS = false;
 #include "version.h"
 #include "wrapper/wrapper.h"
 #include "utils/utils.h"
-#include "mapper/mapper.h"
 #include "utils/timer/timer.h"

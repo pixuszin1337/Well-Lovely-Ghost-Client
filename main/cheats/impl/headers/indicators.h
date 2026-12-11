@@ -3,6 +3,10 @@
 #include "impl.h"
 #include "../../module.h"
 
+/// Indicators — barras de durabilidade da armadura na lateral direita da tela.
+/// armorInventory: ItemStack[4] (índice 0=botas 1=calça 2=peitoral 3=capacete).
+/// Durabilidade = 1 - itemDamage/maxDamage.
+
 class c_indicators : public c_module {
 	jfieldID m_inv_fid = nullptr;
 	jfieldID m_armor_fid = nullptr;
@@ -105,12 +109,13 @@ public:
 				if (maxd > 0)
 					frac = 1.0f - (float)dmg / (float)maxd;
 				else if (maxd == 0)
-					frac = 1.0f;
+					frac = 1.0f; /// peça sem desgaste — barra cheia
 
 				fracs[count++] = frac;
 				env->DeleteLocalRef(stack);
 			}
 
+			/// Barras empilhadas no lado direito, centradas na vertical.
 			auto& io = ImGui::GetIO();
 			const float bw = 70.0f, bh = 7.0f, gap = 10.0f;
 			const float x1 = io.DisplaySize.x - 20.0f;

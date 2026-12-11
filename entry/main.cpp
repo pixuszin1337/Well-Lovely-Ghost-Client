@@ -1,10 +1,50 @@
 #include "../sdk/includes.h"
 #include "../main/welllovely.h"
 
-#include <cstdio>
-
 static HINSTANCE g_dll_base = nullptr;
 static PVOID g_crash_handler = nullptr;
+
+namespace {
+
+	void crash_write(HANDLE h, const char* buf, int len)
+	{
+		DWORD written;
+		WriteFile(h, buf, static_cast<DWORD>(len), &written, nullptr);
+	}
+
+	void crash_puts(HANDLE h, const char* s)
+	{
+		int len = 0;
+		while (s[len]) len++;
+		crash_write(h, s, len);
+	}
+
+	void crash_hex(HANDLE h, DWORD64 val)
+	{
+		char buf[19];
+		buf[0] = '0'; buf[1] = 'x';
+		for (int i = 15; i >= 0; i--)
+		{
+			int nib = (int)((val >> (i * 4)) & 0xF);
+			buf[17 - i] = (nib < 10) ? ('0' + nib) : ('A' + nib - 10);
+		}
+		buf[18] = '\0';
+		const char* p = buf + 2;
+		while (*p == '0' && *(p + 1) != '\0') p++;
+		p -= 2;
+		crash_write(h, buf, (int)(buf + 18 - p));
+	}
+
+	void crash_dec(HANDLE h, unsigned long val)
+	{
+		char buf[12];
+		int i = 11;
+		buf[i] = '\0';
+		if (val == 0) { buf[--i] = '0'; }
+		else { while (val > 0) { buf[--i] = '0' + (val % 10); val /= 10; } }
+		crash_puts(h, buf + i);
+	}
+}
 
 static LONG CALLBACK crash_handler(EXCEPTION_POINTERS* ep)
 {
@@ -27,8 +67,9 @@ static LONG CALLBACK crash_handler(EXCEPTION_POINTERS* ep)
 	char path[MAX_PATH];
 	snprintf(path, MAX_PATH, "%s\\crash.log", dir);
 
-	FILE* f = nullptr;
-	if (fopen_s(&f, path, "a") != 0 || !f)
+	HANDLE h = CreateFileA(path, FILE_APPEND_DATA, FILE_SHARE_READ, nullptr,
+		OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+	if (h == INVALID_HANDLE_VALUE)
 		return EXCEPTION_CONTINUE_SEARCH;
 
 	auto ctx = ep->ContextRecord;
@@ -42,38 +83,63 @@ static LONG CALLBACK crash_handler(EXCEPTION_POINTERS* ep)
 	if (faulting_mod)
 		GetModuleFileNameA(faulting_mod, mod_name, MAX_PATH);
 
-	DWORD64 offset = faulting_mod ? (ctx->Rip - (DWORD64)faulting_mod) : 0;
+	DWORD64 mod_offset = faulting_mod ? (ctx->Rip - (DWORD64)faulting_mod) : 0;
 
-	fprintf(f, "=== CRASH tid=%lu tick=%llu ===\n",
-		GetCurrentThreadId(), (unsigned long long)GetTickCount64());
-	fprintf(f, "ACCESS_VIOLATION %s at 0x%llX\n",
-		rec->NumberParameters >= 1 ?
-			(rec->ExceptionInformation[0] == 0 ? "READ" :
-			 rec->ExceptionInformation[0] == 1 ? "WRITE" : "EXECUTE") : "?",
-		rec->NumberParameters >= 2 ? (unsigned long long)rec->ExceptionInformation[1] : 0ULL);
-	fprintf(f, "RIP: 0x%llX  (%s + 0x%llX)\n",
-		(unsigned long long)ctx->Rip, mod_name, (unsigned long long)offset);
-	fprintf(f, "DLL base: 0x%llX  RIP-DLL: 0x%llX\n",
-		(unsigned long long)g_dll_base,
-		g_dll_base ? (unsigned long long)(ctx->Rip - (DWORD64)g_dll_base) : 0ULL);
-	fprintf(f, "RSP: 0x%llX  RBP: 0x%llX\n",
-		(unsigned long long)ctx->Rsp, (unsigned long long)ctx->Rbp);
-	fprintf(f, "RAX: 0x%llX  RBX: 0x%llX  RCX: 0x%llX  RDX: 0x%llX\n",
-		(unsigned long long)ctx->Rax, (unsigned long long)ctx->Rbx,
-		(unsigned long long)ctx->Rcx, (unsigned long long)ctx->Rdx);
-	fprintf(f, "RSI: 0x%llX  RDI: 0x%llX\n",
-		(unsigned long long)ctx->Rsi, (unsigned long long)ctx->Rdi);
-	fprintf(f, "R8:  0x%llX  R9:  0x%llX  R10: 0x%llX  R11: 0x%llX\n",
-		(unsigned long long)ctx->R8, (unsigned long long)ctx->R9,
-		(unsigned long long)ctx->R10, (unsigned long long)ctx->R11);
+	crash_puts(h, "=== CRASH tid=");
+	crash_dec(h, GetCurrentThreadId());
+	crash_puts(h, " tick=");
+	crash_hex(h, GetTickCount64());
+	crash_puts(h, " ===\nACCESS_VIOLATION ");
+	crash_puts(h, rec->NumberParameters >= 1
+		? (rec->ExceptionInformation[0] == 0 ? "READ" :
+		   rec->ExceptionInformation[0] == 1 ? "WRITE" : "EXECUTE") : "?");
+	crash_puts(h, " at ");
+	crash_hex(h, rec->NumberParameters >= 2 ? rec->ExceptionInformation[1] : 0);
+	crash_puts(h, "\nRIP: ");
+	crash_hex(h, ctx->Rip);
+	crash_puts(h, "  (");
+	crash_puts(h, mod_name);
+	crash_puts(h, " + ");
+	crash_hex(h, mod_offset);
+	crash_puts(h, ")\nDLL base: ");
+	crash_hex(h, (DWORD64)g_dll_base);
+	crash_puts(h, "  RIP-DLL: ");
+	crash_hex(h, g_dll_base ? (ctx->Rip - (DWORD64)g_dll_base) : 0);
+	crash_puts(h, "\nRSP: ");
+	crash_hex(h, ctx->Rsp);
+	crash_puts(h, "  RBP: ");
+	crash_hex(h, ctx->Rbp);
+	crash_puts(h, "\nRAX: ");
+	crash_hex(h, ctx->Rax);
+	crash_puts(h, "  RBX: ");
+	crash_hex(h, ctx->Rbx);
+	crash_puts(h, "  RCX: ");
+	crash_hex(h, ctx->Rcx);
+	crash_puts(h, "  RDX: ");
+	crash_hex(h, ctx->Rdx);
+	crash_puts(h, "\nRSI: ");
+	crash_hex(h, ctx->Rsi);
+	crash_puts(h, "  RDI: ");
+	crash_hex(h, ctx->Rdi);
+	crash_puts(h, "\nR8:  ");
+	crash_hex(h, ctx->R8);
+	crash_puts(h, "  R9:  ");
+	crash_hex(h, ctx->R9);
+	crash_puts(h, "  R10: ");
+	crash_hex(h, ctx->R10);
+	crash_puts(h, "  R11: ");
+	crash_hex(h, ctx->R11);
 
-	fprintf(f, "Stack (top 20 qwords from RSP):\n");
+	crash_puts(h, "\nStack (top 20 qwords from RSP):\n");
 	DWORD64* sp = (DWORD64*)ctx->Rsp;
 	for (int i = 0; i < 20; i++)
 	{
 		__try {
 			DWORD64 val = sp[i];
-			fprintf(f, "  [RSP+0x%02X] 0x%llX", i * 8, (unsigned long long)val);
+			crash_puts(h, "  [RSP+");
+			crash_hex(h, i * 8);
+			crash_puts(h, "] ");
+			crash_hex(h, val);
 			HMODULE sm = nullptr;
 			if (GetModuleHandleExA(
 				GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
@@ -81,17 +147,21 @@ static LONG CALLBACK crash_handler(EXCEPTION_POINTERS* ep)
 			{
 				char sn[MAX_PATH] = {};
 				GetModuleFileNameA(sm, sn, MAX_PATH);
-				fprintf(f, "  (%s+0x%llX)", sn, (unsigned long long)(val - (DWORD64)sm));
+				crash_puts(h, "  (");
+				crash_puts(h, sn);
+				crash_puts(h, "+");
+				crash_hex(h, val - (DWORD64)sm);
+				crash_puts(h, ")");
 			}
-			fprintf(f, "\n");
+			crash_puts(h, "\n");
 		} __except(EXCEPTION_EXECUTE_HANDLER) {
-			fprintf(f, "  [RSP+0x%02X] <inaccessible>\n", i * 8);
+			crash_puts(h, "  <inaccessible>\n");
 			break;
 		}
 	}
 
-	fprintf(f, "===\n\n");
-	fclose(f);
+	crash_puts(h, "===\n\n");
+	CloseHandle(h);
 
 	return EXCEPTION_CONTINUE_SEARCH;
 }

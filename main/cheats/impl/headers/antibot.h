@@ -5,6 +5,21 @@
 #include <unordered_set>
 #include <mutex>
 
+/// Anti Bot (FDP: AntiBot.kt) — subconjunto dos checks que uma DLL externa
+/// consegue fazer SEM infra de packets (o FDP observa S14/S0B/S20; nós
+/// substituímos por polling dos campos do próprio entity, que atualizam por tick):
+///
+///   EntityID    — id fora de faixa (bots de anticheat costumam usar ids altos)
+///   Derp        — pitch impossível (> 90 / < -90)
+///   Health      — vida fora de [0,20] (default OFF — leitura tem sentinela)
+///   LivingTime  — existiu menos de N ticks (default OFF: players novos flagam)
+///   Capabilities— flags impossíveis (flying/creative/disableDamage)
+///   Ground      — nunca foi visto no chão (tracking por polling)
+///   Swing       — nunca foi visto balançando o braço (por polling)
+///
+/// Uso: c_antibot::is_bot(player) — integrado no ESP/Tracers/Pointers (some)
+/// e TriggerBot/AimAssist (não mira).
+
 class c_antibot : public c_module {
 	static inline c_antibot* s_instance = nullptr;
 
@@ -46,6 +61,7 @@ class c_antibot : public c_module {
 		return (int)env->GetIntField(entity, s_id_fid);
 	}
 
+	/// Flags impossíveis? (PlayerCapabilities: flying/creative/disableDamage)
 	static bool has_invalid_caps(JNIEnv* env, jobject player)
 	{
 		auto cls = env->GetObjectClass(player);
@@ -102,6 +118,7 @@ public:
 	bool m_check_ground = false;
 	bool m_check_swing = false;
 
+	/// Tracking por polling — escrito no on_tick (thread DLL), lido no render (ESP).
 	std::unordered_set<int> m_ground_seen;
 	std::unordered_set<int> m_swing_seen;
 	std::mutex m_track_mutex;
@@ -120,6 +137,7 @@ public:
 		if (!env)
 			return;
 
+		/// Polling a cada 100ms basta (o jogo atualiza esses campos por tick de 50ms).
 		static auto last_poll = std::chrono::steady_clock::now();
 		auto now = std::chrono::steady_clock::now();
 		if (now - last_poll < std::chrono::milliseconds(100))
@@ -154,6 +172,7 @@ public:
 		}
 	}
 
+	/// true se o player passa em algum check de bot.
 	static bool is_bot(c_player* player)
 	{
 		if (!s_instance || !s_instance->enabled || !player || !player->get_object())

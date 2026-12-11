@@ -11,6 +11,8 @@ public:
 	bool hovering;
 	bool ingame;
 
+	/// Instância do Minecraft (borrowed / non-owning — o dono é o loop em welllovely::run,
+	/// que faz o DeleteLocalRef; NÃO libere aqui)
 	jobject minecraft;
 
 	c_context(std::shared_ptr<c_player> plr, std::shared_ptr<c_world> wld, bool ingam, bool hoverig, jobject mc)

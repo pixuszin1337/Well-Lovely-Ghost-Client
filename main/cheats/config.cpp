@@ -38,6 +38,7 @@ bool config::save(const std::string& name) {
         file << "\n";
     }
 
+    // visuals globals
     file << "[__visuals__]\n";
     char buf[128];
     snprintf(buf, sizeof(buf), "%.4f,%.4f,%.4f,%.4f",
@@ -58,6 +59,7 @@ bool config::load(const std::string& name) {
     std::ifstream file(path);
     if (!file) return false;
 
+    // parse all sections
     std::map<std::string, std::map<std::string, std::string>> sections;
     std::string current_section;
     std::string line;
@@ -73,6 +75,7 @@ bool config::load(const std::string& name) {
         sections[current_section][line.substr(0, eq)] = line.substr(eq + 1);
     }
 
+    // apply to modules
     for (auto& m : modules::instance->get()) {
         auto it = sections.find(m->name);
         if (it == sections.end()) continue;
@@ -100,6 +103,7 @@ bool config::load(const std::string& name) {
         m->load_config(data);
     }
 
+    // visuals globals
     auto vis_it = sections.find("__visuals__");
     if (vis_it != sections.end()) {
         auto col_it = vis_it->second.find("esp_color");

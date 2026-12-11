@@ -5,19 +5,26 @@
 #include "../cheats/config.h"
 #include "../cheats/impl/headers/notifications.h"
 
+/// Logo WELL LOVELY (pixels RGBA embutidos)
 #include "../welllovely_logo.h"
 
+/// Fontes embutidas (bytes TTF)
 #include "../inter_font.h"
 #include "../lovedays_font.h"
 
+/// Ícones das categorias (RGBA branco+alpha embutidos)
 #include "../icons.h"
 
+/// Contexto OpenGL do overlay.
 std::shared_ptr<wrapper::c_context> welllovely::hooks::gl_context = nullptr;
 
+/// Textura OpenGL da logo (criada lazy; zerada quando o contexto GL é recriado no fullscreen)
 static GLuint g_logo_tex = 0;
 
+/// Fonte decorativa (LoveDays) para o subtítulo da sidebar
 static ImFont* g_font_lovedays = nullptr;
 
+/// Texturas dos ícones das categorias (indexado por e_category). Zeradas ao recriar o contexto GL.
 static GLuint g_icon_tex[7] = { 0, 0, 0, 0, 0, 0, 0 };
 
 static const unsigned char* icon_for(e_category c)
@@ -33,6 +40,7 @@ static const unsigned char* icon_for(e_category c)
 	}
 }
 
+/// Cria (lazy) e devolve a textura do ícone da categoria, ou 0 se não tiver.
 static GLuint ensure_icon(e_category c)
 {
 	const int i = static_cast<int>(c);
@@ -52,18 +60,24 @@ static GLuint ensure_icon(e_category c)
 	return g_icon_tex[i];
 }
 
+/// Define o tema de cores do menu.
 void set_colors();
 
+/// (Re)configura o overlay para uma janela. Chamado na 1a vez E toda vez que a janela troca
+/// (F11 = fullscreen: o LWJGL destrói a janela e cria outra). Sem isso, o contexto GL e o
+/// WndProc ficam presos na janela antiga -> menu/ESP somem e a tecla ↑ para de funcionar.
 static void setup_overlay(HWND hwnd, HDC hdc)
 {
 	static bool created = false;
 
+	/// Se já estava configurado (troca de janela), derruba os backends antigos primeiro
 	if (created)
 	{
 		ImGui_ImplOpenGL2_Shutdown();
 		ImGui_ImplWin32_Shutdown();
 	}
 
+	/// (Re)cria nosso contexto de render pro DC atual (o DC do jogo já tem pixel format)
 	if (!welllovely::hooks::gl_context)
 		welllovely::hooks::gl_context = std::make_shared<wrapper::c_context>();
 	if (welllovely::hooks::gl_context->m_glrenderctx)
@@ -93,7 +107,7 @@ static void setup_overlay(HWND hwnd, HDC hdc)
 	}
 
 	ImGui_ImplWin32_Init(hwnd);
-	ImGui_ImplOpenGL2_Init();
+	ImGui_ImplOpenGL2_Init(); /// a textura da fonte é recriada no 1o NewFrame, no contexto novo
 
 	auto prev = reinterpret_cast<WNDPROC>(
 		SetWindowLongPtrA(hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(welllovely::hooks::wndproc_hk)));
@@ -103,11 +117,14 @@ static void setup_overlay(HWND hwnd, HDC hdc)
 
 	welllovely::hooks::mc_hwnd = hwnd;
 
+	/// O contexto GL mudou -> as texturas antigas (do contexto velho) não valem mais.
+	/// Zera pra o menu recriá-las no contexto novo.
 	g_logo_tex = 0;
 	for (int i = 0; i < 7; ++i)
 		g_icon_tex[i] = 0;
 }
 
+/// Chama SwapBuffers original: via VEH bypass ou trampoline MinHook (Forge).
 static int call_original_swap(HDC hdc)
 {
 	if (CUSTOM_CLIENT)
@@ -123,16 +140,24 @@ static int call_original_swap(HDC hdc)
 	}
 }
 
+/// O nosso hook de SwapBuffers (roda todo frame, na thread de render).
 int __stdcall welllovely::hooks::swap_buffers_hk(HDC hdc) {
 
+	/// Se por algum motivo a instância sumiu ou não estamos mais rodando, mas o hook ainda
+	/// está ativo: só chama a original e cai fora.
 	if (!welllovely::instance || !welllovely::instance->b_running)
 		return call_original_swap(hdc);
 
+	/// Detecta a janela do frame atual; se mudou (ou é a 1a vez), reconstrói o overlay
 	HWND cur_window = WindowFromDC(hdc);
 
+	/// Guard: janela minimizada (alt-tab em fullscreen) ou HWND inválido — pula o render.
 	if (!cur_window || IsIconic(cur_window))
 		return call_original_swap(hdc);
 
+	/// Guard: janela perdeu foco (alt-tab em windowed) — pula o render ImGui inteiro.
+	/// Evita interagir com o GL context durante a transição de foco, que em alguns
+	/// runtimes (Mixin-modified LWJGL) pode causar estado inconsistente.
 	if (GetForegroundWindow() != cur_window)
 		return call_original_swap(hdc);
 
@@ -142,10 +167,14 @@ int __stdcall welllovely::hooks::swap_buffers_hk(HDC hdc) {
 	if (!gl_context || !gl_context->m_glrenderctx)
 		return call_original_swap(hdc);
 
+	/// Guard: se o jogo desativou seu contexto GL (wglMakeCurrent(null,null) interno),
+	/// não temos como renderizar — pula.
 	HGLRC game_ctx = wglGetCurrentContext();
 	if (!game_ctx)
 		return call_original_swap(hdc);
 
+	/// Guard: tenta ativar nosso contexto GL. Se falhar (HDC incompatível após troca
+	/// de resolução, DC reciclado, etc), pula sem crashar.
 	if (!wglMakeCurrent(hdc, gl_context->m_glrenderctx))
 		return call_original_swap(hdc);
 
@@ -245,6 +274,8 @@ int __stdcall welllovely::hooks::swap_buffers_hk(HDC hdc) {
 	else
 		io.MouseDrawCursor = welllovely::instance->b_open;
 
+	/// SEMPRE montamos um frame do ImGui — features visuais (ESP) desenham todo frame,
+	/// mesmo com o menu fechado.
 	ImGui_ImplOpenGL2_NewFrame();
 	ImGui_ImplWin32_NewFrame();
 
@@ -279,6 +310,7 @@ int __stdcall welllovely::hooks::swap_buffers_hk(HDC hdc) {
 		}
 	}
 
+	/// Menu premium — layout sidebar + conteúdo, sem title bar
 	if (welllovely::instance->b_open && modules::instance)
 	{
 		ImGuiIO& io_menu = ImGui::GetIO();
@@ -311,6 +343,7 @@ int __stdcall welllovely::hooks::swap_buffers_hk(HDC hdc) {
 			e_category::render, e_category::utils, e_category::block, e_category::misc
 		};
 
+		/// ──────────── SIDEBAR (248px) ────────────
 		ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(16, 16, 20, 255));
 		ImGui::BeginChild(xorstr_("##sidebar"), ImVec2(248.f, 0.f), false);
 		{
@@ -334,11 +367,11 @@ int __stdcall welllovely::hooks::swap_buffers_hk(HDC hdc) {
 
 			{
 				const char* sub = "Best Legit Client";
-
+				//if (g_font_lovedays) ImGui::PushFont(g_font_lovedays);
 				ImVec2 sub_sz = ImGui::CalcTextSize(sub);
 				ImGui::SetCursorPosX((sidebar_w - sub_sz.x) * 0.5f);
 				ImGui::TextColored(ImVec4(0.575f, 0.553f, 0.616f, 1.0f), "%s", sub);
-
+				//if (g_font_lovedays) ImGui::PopFont();
 			}
 
 			ImGui::Dummy(ImVec2(1, 8));
@@ -426,6 +459,7 @@ int __stdcall welllovely::hooks::swap_buffers_hk(HDC hdc) {
 
 		ImGui::SameLine(0, 0);
 
+		/// ──────────── CONTEÚDO ────────────
 		ImGui::PushStyleColor(ImGuiCol_ChildBg, IM_COL32(24, 24, 30, 255));
 		ImGui::BeginChild(xorstr_("##content"), ImVec2(0.f, 0.f), false);
 		{
@@ -556,11 +590,15 @@ int __stdcall welllovely::hooks::swap_buffers_hk(HDC hdc) {
 		ImGui::End();
 	}
 
+	/// Render sempre (o ESP desenha todo frame). O viewport correto é setado pelo
+	/// próprio backend do ImGui em RenderDrawData, via DisplaySize.
 	ImGui::Render();
 	ImGui_ImplOpenGL2_RenderDrawData(ImGui::GetDrawData());
 
+	/// Volta pro contexto do jogo (o que estava ativo quando o hook começou)
 	wglMakeCurrent(hdc, game_ctx);
 
+	/// Call original and dip
 	return call_original_swap(hdc);
 }
 

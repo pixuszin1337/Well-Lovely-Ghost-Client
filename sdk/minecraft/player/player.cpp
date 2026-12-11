@@ -18,10 +18,12 @@ bool c_player::is_invisible()
 	auto env = welllovely::instance->get_env();
 	auto cls = env->GetObjectClass(player_obj);
 
+	/// SRG do isInvisible muda por versão (no 1.8.9 é outro nome, ainda não mapeado).
 	jmethodID invisible_md = env->GetMethodID(cls, CUSTOM_CLIENT ? xorstr_("isInvisible") : BADLION_CLIENT ? xorstr_("ax") : xorstr_("func_82150_aj"), xorstr_("()Z"));
 
 	env->DeleteLocalRef(cls);
 
+	/// Guard: sem o método (ex: 1.8.9), NÃO chama (chamar com mid nulo = crash). Trata como visível.
 	if (!invisible_md)
 	{
 		env->ExceptionClear();
@@ -36,6 +38,8 @@ bool c_player::is_sprinting()
 	auto env = welllovely::instance->get_env();
 	auto cls = env->GetObjectClass(player_obj);
 
+	/// Entity.isSprinting() — usado pelo SafeWalk pra estimar a componente
+	/// fresca de motion do próximo tick (sprint = getAIMoveSpeed * 1.3).
 	auto mid = env->GetMethodID(cls, CUSTOM_CLIENT ? xorstr_("isSprinting") : BADLION_CLIENT ? xorstr_("bE") : xorstr_("func_70051_ag"), xorstr_("()Z"));
 
 	env->DeleteLocalRef(cls);
@@ -54,6 +58,9 @@ float c_player::get_ai_move_speed()
 	auto env = welllovely::instance->get_env();
 	auto cls = env->GetObjectClass(player_obj);
 
+	/// EntityLivingBase.getAIMoveSpeed() — SRG func_110611_ar, descriptor ()F.
+	/// EntityPlayer já devolve com o multiplicador de sprint (x1.3); a base lê o
+	/// attribute movementSpeed (inclui poção de Speed). Notch não mapeado.
 	auto mid = env->GetMethodID(cls, CUSTOM_CLIENT ? xorstr_("getAIMoveSpeed") : BADLION_CLIENT ? xorstr_("bK") : xorstr_("func_110611_ar"), xorstr_("()F"));
 
 	env->DeleteLocalRef(cls);
@@ -72,6 +79,8 @@ float c_player::get_hurt_time()
 	auto env = welllovely::instance->get_env();
 	auto cls = env->GetObjectClass(player_obj);
 
+	/// hurtTime é INT (o dump confirmou). O descriptor era "F" (errado) -> GetFieldID falhava
+	/// e deixava exceção pendente. Agora lê como int e converte.
 	auto fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("hurtTime") : BADLION_CLIENT ? xorstr_("au") : xorstr_("field_70737_aN"), xorstr_("I"));
 
 	env->DeleteLocalRef(cls);
@@ -150,15 +159,17 @@ float c_player::get_health()
 	auto env = welllovely::instance->get_env();
 	auto cls = env->GetObjectClass(player_obj);
 
+	/// SRG do getHealth muda por versão (no 1.8.9 é outro nome, ainda não mapeado)
 	auto get_health_mid = env->GetMethodID(cls, CUSTOM_CLIENT ? xorstr_("getHealth") : BADLION_CLIENT ? xorstr_("bn") : xorstr_("func_110143_aJ"), xorstr_("()F"));
 
 	env->DeleteLocalRef(cls);
 
 	if (!get_health_mid)
 	{
-
+		/// CRÍTICO: sem ExceptionClear, a exceção pendente (método não achado) acumula e
+		/// crasha o JVM depois de alguns frames. Foi isso que travava o 1.8.9.
 		env->ExceptionClear();
-		return 1337.f;
+		return 1337.f; /// sentinela = trata como vivo
 	}
 
 	return env->CallFloatMethod(player_obj, get_health_mid);
@@ -220,6 +231,7 @@ void c_player::add_yaw(float delta)
 	auto env = welllovely::instance->get_env();
 	auto cls = env->GetObjectClass(player_obj);
 
+	/// rotationYaw = field_70177_z (já usado no set_yaw), prevRotationYaw = field_70126_B
 	auto yaw_fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("rotationYaw") : BADLION_CLIENT ? xorstr_("y") : xorstr_("field_70177_z"), xorstr_("F"));
 	auto prev_yaw_fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("prevRotationYaw") : BADLION_CLIENT ? xorstr_("A") : xorstr_("field_70126_B"), xorstr_("F"));
 
@@ -231,8 +243,11 @@ void c_player::add_yaw(float delta)
 		return;
 	}
 
+	/// aplica o delta no yaw atual
 	env->SetFloatField(player_obj, yaw_fid, env->GetFloatField(player_obj, yaw_fid) + delta);
 
+	/// ...e no prev (desloca a janela de interpolação inteira -> sem serrilhado, e o mouse
+	/// do jogador continua sendo interpolado normalmente). Se o campo não existir, ignora.
 	if (prev_yaw_fid)
 		env->SetFloatField(player_obj, prev_yaw_fid, env->GetFloatField(player_obj, prev_yaw_fid) + delta);
 	else
@@ -315,6 +330,9 @@ void c_player::set_bounding_box(s_axisalignedbb bb)
 {
 	auto env = welllovely::instance->get_env();
 
+	/// No 1.8 a AxisAlignedBB é imutável (campos final). Então, em vez de mutar, criamos uma
+	/// AABB NOVA (new AxisAlignedBB(x1,y1,z1,x2,y2,z2)) e setamos no campo boundingBox da entidade.
+	/// Funciona nas duas versões (o campo field_70121_D e o tipo AxisAlignedBB são iguais).
 	auto aabb_cls = welllovely::instance->find_class_quiet(
 		!BADLION_CLIENT ? xorstr_("net.minecraft.util.AxisAlignedBB") : xorstr_("aug"));
 	if (!aabb_cls)
@@ -340,15 +358,30 @@ void c_player::set_bounding_box(s_axisalignedbb bb)
 	}
 
 	auto ent_cls = env->GetObjectClass(player_obj);
-	auto bb_fid = env->GetFieldID(ent_cls,
-		CUSTOM_CLIENT ? xorstr_("boundingBox") : BADLION_CLIENT ? xorstr_("f") : xorstr_("field_70121_D"),
-		!BADLION_CLIENT ? xorstr_("Lnet/minecraft/util/AxisAlignedBB;") : xorstr_("Laug;"));
-	env->DeleteLocalRef(ent_cls);
 
-	if (bb_fid)
-		env->SetObjectField(player_obj, bb_fid, new_bb);
+	if (CUSTOM_CLIENT)
+	{
+		auto set_bb_mid = env->GetMethodID(ent_cls, xorstr_("setEntityBoundingBox"),
+			xorstr_("(Lnet/minecraft/util/AxisAlignedBB;)V"));
+		env->DeleteLocalRef(ent_cls);
+
+		if (set_bb_mid)
+			env->CallVoidMethod(player_obj, set_bb_mid, new_bb);
+		else
+			env->ExceptionClear();
+	}
 	else
-		env->ExceptionClear();
+	{
+		auto bb_fid = env->GetFieldID(ent_cls,
+			BADLION_CLIENT ? xorstr_("f") : xorstr_("field_70121_D"),
+			!BADLION_CLIENT ? xorstr_("Lnet/minecraft/util/AxisAlignedBB;") : xorstr_("Laug;"));
+		env->DeleteLocalRef(ent_cls);
+
+		if (bb_fid)
+			env->SetObjectField(player_obj, bb_fid, new_bb);
+		else
+			env->ExceptionClear();
+	}
 
 	env->DeleteLocalRef(new_bb);
 }
@@ -365,6 +398,8 @@ void c_player::set_sprinting(bool value)
 	auto env = welllovely::instance->get_env();
 	auto cls = env->GetObjectClass(player_obj);
 
+	/// Entity.setSprinting(boolean) — SRG: func_70031_b, descriptor (Z)V.
+	/// NOTA: nome Notch (Badlion) muda por versão; dumpe via JVMTI se precisar.
 	auto set_sprint_mid = env->GetMethodID(cls,
 		CUSTOM_CLIENT ? xorstr_("setSprinting") : BADLION_CLIENT ? xorstr_("d") : xorstr_("func_70031_b"), xorstr_("(Z)V"));
 
@@ -384,6 +419,7 @@ void c_player::set_fall_distance(float v)
 	auto env = welllovely::instance->get_env();
 	auto cls = env->GetObjectClass(player_obj);
 
+	/// Entity.fallDistance = field_70143_R (float). Mesmo nome nas duas versões.
 	auto fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("fallDistance") : BADLION_CLIENT ? xorstr_("S") : xorstr_("field_70143_R"), xorstr_("F"));
 
 	env->DeleteLocalRef(cls);
@@ -514,13 +550,16 @@ std::string c_player::get_name()
 	auto env = welllovely::instance->get_env();
 	auto cls = env->GetObjectClass(player_obj);
 
+	/// SRG func_70005_c_ retornando String vale nas DUAS versões (1.7.10 getCommandSenderName,
+	/// 1.8.9 getName) — nome SRG e descriptor idênticos, então nem precisa de pick().
+	/// CallObjectMethod faz dispatch virtual: no player cai no override que devolve o username.
 	auto mid = env->GetMethodID(cls, CUSTOM_CLIENT ? xorstr_("getName") : BADLION_CLIENT ? xorstr_("e_") : xorstr_("func_70005_c_"), xorstr_("()Ljava/lang/String;"));
 
 	env->DeleteLocalRef(cls);
 
 	if (!mid)
 	{
-
+		/// CRÍTICO: sem o método, ExceptionClear pra não acumular exceção pendente (crasha o JVM).
 		env->ExceptionClear();
 		return std::string();
 	}
@@ -546,12 +585,15 @@ sdk::vec3d c_player::get_last_tick_pos()
 	auto env = welllovely::instance->get_env();
 	auto cls = env->GetObjectClass(player_obj);
 
+	/// Entity.lastTickPosX/Y/Z — SRG: field_70142_S / field_70137_T / field_70136_U (double).
 	auto x_fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("lastTickPosX") : BADLION_CLIENT ? xorstr_("P") : xorstr_("field_70142_S"), xorstr_("D"));
 	auto y_fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("lastTickPosY") : BADLION_CLIENT ? xorstr_("Q") : xorstr_("field_70137_T"), xorstr_("D"));
 	auto z_fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("lastTickPosZ") : BADLION_CLIENT ? xorstr_("R") : xorstr_("field_70136_U"), xorstr_("D"));
 
 	env->DeleteLocalRef(cls);
 
+	/// Fallback: se os campos não existirem nessa build, devolve a posição atual
+	/// (interpolação vira no-op, mas o ESP continua funcionando)
 	if (!x_fid || !y_fid || !z_fid)
 	{
 		env->ExceptionClear();

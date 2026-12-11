@@ -21,8 +21,11 @@ void c_criticals::on_tick(std::shared_ptr<c_context> ctx)
 	if (!ctx->local->is_on_ground())
 		return;
 
+	std::uniform_real_distribution<float> hop_dist(0.05f, 0.12f);
+	float hop = hop_dist(m_rng);
+
 	auto motion = ctx->local->get_motion_vector();
-	motion.y = 0.1;
+	motion.y = hop;
 	ctx->local->get_motion_vector(motion);
 	ctx->local->set_on_ground(false);
 }

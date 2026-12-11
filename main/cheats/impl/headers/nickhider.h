@@ -3,6 +3,13 @@
 #include "impl.h"
 #include "../../module.h"
 
+/// Nick Hider — substitui o nome do jogador local em dois lugares:
+///   1. EntityPlayer.gameProfile.name  → nametag vanilla (F5), scoreboard
+///   2. NetworkPlayerInfo.gameProfile.name → tab list
+///
+/// GameProfile é de com.mojang.authlib — nunca ofuscado.
+/// Para overlays do cheat, usar c_nickhider::get_display_name(real_name).
+
 class c_nickhider : public c_module {
 	static inline c_nickhider* s_instance = nullptr;
 
@@ -12,11 +19,14 @@ class c_nickhider : public c_module {
 	bool m_tab_applied = false;
 	std::string m_status;
 
-	static inline jfieldID s_profile_fid = nullptr;
-	static inline jfieldID s_name_fid = nullptr;
-	static inline jfieldID s_sq_fid = nullptr;
-	static inline jmethodID s_gpi_mid = nullptr;
-	static inline jfieldID s_npi_gp_fid = nullptr;
+	// --- cached JNI IDs ---
+	static inline jfieldID s_profile_fid = nullptr;     // EntityPlayer → GameProfile
+	static inline jfieldID s_name_fid = nullptr;         // GameProfile → name (String)
+	static inline jfieldID s_sq_fid = nullptr;           // EntityPlayerSP → NetHandlerPlayClient
+	static inline jmethodID s_gpi_mid = nullptr;         // NetHandlerPlayClient.getPlayerInfo(String)
+	static inline jfieldID s_npi_gp_fid = nullptr;       // NetworkPlayerInfo → GameProfile
+
+	// --- helpers ---
 
 	std::string read_gp_name(JNIEnv* env, jobject gp)
 	{
@@ -39,6 +49,8 @@ class c_nickhider : public c_module {
 		env->DeleteLocalRef(js);
 		return true;
 	}
+
+	// --- field resolution ---
 
 	void resolve_entity(JNIEnv* env, jobject player)
 	{
@@ -234,6 +246,8 @@ class c_nickhider : public c_module {
 		env->DeleteLocalRef(nh);
 	}
 
+	// --- apply / restore ---
+
 	void apply_entity_name(JNIEnv* env, jobject player)
 	{
 		if (!s_profile_fid || !s_name_fid)
@@ -251,6 +265,7 @@ class c_nickhider : public c_module {
 
 		std::string current;
 
+		// prefer getName() method — bypasses any field-ID mismatch
 		auto gp_cls = env->GetObjectClass(gp);
 		auto gn_mid = env->GetMethodID(gp_cls,
 			xorstr_("getName"), xorstr_("()Ljava/lang/String;"));
@@ -268,6 +283,7 @@ class c_nickhider : public c_module {
 			}
 		}
 
+		// fallback: direct field read
 		if (current.empty())
 			current = read_gp_name(env, gp);
 

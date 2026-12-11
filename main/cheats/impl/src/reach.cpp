@@ -22,63 +22,61 @@ void c_reach::on_tick(std::shared_ptr<c_context> ctx)
 			total = rdist(m_rng);
 		}
 
-		auto distance = total - auth::decode_float(m_reach_base, auth::session_key());
+		auto distance = total - m_reach_base;
 		if (distance < 0.0f) distance = 0.0f;
 
 		auto position = ctx->local->get_position();
 
-		for (const auto& entity : ctx->world->get_players())
 		{
-			if (welllovely::instance->get_env()->IsSameObject(ctx->local->get_object(), entity->get_object()))
-				continue;
-
-			if (entity->get_health() <= 0.0f)
-				continue;
-
-			auto entity_position = entity->get_position();
-
-			auto hypothenuse_distance = hypot(position.x - entity_position.x, position.z - entity_position.z);
-
-			if (distance > hypothenuse_distance)
-				distance -= hypothenuse_distance;
-
-			auto angles = sdk::util::get_angles(position, entity_position);
-
-			auto difference = sdk::util::wrap_to_180(-(ctx->local->get_yaw() - angles.first));
-
-			if (std::abs(difference) > 180.0f)
-				continue;
-
-			auto cos = std::cos(sdk::util::deg_to_radiants(angles.first + 90.0f));
-			auto sin = std::sin(sdk::util::deg_to_radiants(angles.first + 90.0f));
-
-			auto x = entity_position.x, z = entity_position.z;
-			x -= (cos * distance);
-			z -= (sin * distance);
-
-			auto entity_width = 0.6f;
-			auto bb_width = entity_width / 2.0f;
-
-			s_axisalignedbb bb{};
-			bb.minX = x - bb_width;
-			bb.minZ = z - bb_width;
-			bb.maxX = x + bb_width;
-			bb.maxZ = z + bb_width;
-
-			if (sdk::version == sdk::e_version::v1_8_9)
+			for (const auto& entity : ctx->world->get_players())
 			{
+				if (welllovely::instance->get_env()->IsSameObject(ctx->local->get_object(), entity->get_object()))
+					continue;
 
-				bb.minY = entity_position.y;
-				bb.maxY = entity_position.y + 1.8;
-				entity->set_bounding_box(bb);
-			}
-			else
-			{
+				if (entity->get_health() <= 0.0f)
+					continue;
 
-				auto current_boundingbox = entity->get_bounding_box()->get_native_boundingbox();
-				bb.minY = current_boundingbox.minY;
-				bb.maxY = current_boundingbox.maxY;
-				entity->get_bounding_box()->set_native_boundingbox(bb);
+				auto entity_position = entity->get_position();
+				auto hypothenuse_distance = hypot(position.x - entity_position.x, position.z - entity_position.z);
+
+				if (distance > hypothenuse_distance)
+					distance -= hypothenuse_distance;
+
+				auto angles = sdk::util::get_angles(position, entity_position);
+				auto difference = sdk::util::wrap_to_180(-(ctx->local->get_yaw() - angles.first));
+
+				if (std::abs(difference) > 180.0f)
+					continue;
+
+				auto cos = std::cos(sdk::util::deg_to_radiants(angles.first + 90.0f));
+				auto sin = std::sin(sdk::util::deg_to_radiants(angles.first + 90.0f));
+
+				auto x = entity_position.x, z = entity_position.z;
+				x -= (cos * distance);
+				z -= (sin * distance);
+
+				auto entity_width = 0.6f;
+				auto bb_width = entity_width / 2.0f;
+
+				s_axisalignedbb bb{};
+				bb.minX = x - bb_width;
+				bb.minZ = z - bb_width;
+				bb.maxX = x + bb_width;
+				bb.maxZ = z + bb_width;
+
+				if (sdk::version == sdk::e_version::v1_8_9)
+				{
+					bb.minY = entity_position.y;
+					bb.maxY = entity_position.y + 1.8;
+					entity->set_bounding_box(bb);
+				}
+				else
+				{
+					auto current_boundingbox = entity->get_bounding_box()->get_native_boundingbox();
+					bb.minY = current_boundingbox.minY;
+					bb.maxY = current_boundingbox.maxY;
+					entity->get_bounding_box()->set_native_boundingbox(bb);
+				}
 			}
 		}
 	}

@@ -3,6 +3,8 @@
 #include "../headers/teams.h"
 #include "../headers/antibot.h"
 
+/// Tudo aqui roda na THREAD DE RENDER, todo frame. get_env() devolve o env dessa thread,
+/// então a SDK (get_minecraft/get_player/get_world/matrizes) funciona normalmente.
 void c_esp::on_draw(ImDrawList* draw)
 {
 	auto env = welllovely::instance->get_env();
@@ -13,6 +15,7 @@ void c_esp::on_draw(ImDrawList* draw)
 	if (!mc)
 		return;
 
+	/// Matrizes de câmera — frescas (estamos no fim do frame, o mundo já renderizou)
 	auto view = m_render.capture();
 	if (!view.valid)
 	{
@@ -20,6 +23,7 @@ void c_esp::on_draw(ImDrawList* draw)
 		return;
 	}
 
+	/// Fração do tick atual, pra interpolar as posições exatamente como o jogo renderiza
 	float partial = sdk::instance->get_partial_ticks(mc);
 
 	auto local = std::make_shared<c_player>(sdk::instance->get_player(mc));
@@ -35,9 +39,11 @@ void c_esp::on_draw(ImDrawList* draw)
 			if (hp <= 0)
 				continue;
 
+			/// bots somem do ESP; teammates ficam em azul
 			if (c_antibot::is_bot(player.get()))
 				continue;
 
+			/// posição interpolada = última + (atual - última) * partial  -> liso a 60+ fps
 			auto pos = player->get_position();
 			auto last = player->get_last_tick_pos();
 			sdk::vec3d ip{
@@ -46,6 +52,7 @@ void c_esp::on_draw(ImDrawList* draw)
 				last.z + (pos.z - last.z) * partial
 			};
 
+			/// projeção compartilhada (mesma matemática que Tracers/NameTags usam): 0.6 largura, 1.8 altura
 			auto box = sdk::project_box(view, ip, 0.6, 1.8);
 
 			if (box.box_valid)
@@ -62,9 +69,11 @@ void c_esp::on_draw(ImDrawList* draw)
 						static_cast<int>(visuals::esp_color[0] * 255.f), static_cast<int>(visuals::esp_color[1] * 255.f),
 						static_cast<int>(visuals::esp_color[2] * 255.f), static_cast<int>(visuals::esp_color[3] * 255.f));
 
+				/// contorno preto por baixo + caixa na cor escolhida
 				draw->AddRect(ImVec2(minx - 1.f, miny - 1.f), ImVec2(maxx + 1.f, maxy + 1.f), IM_COL32(0, 0, 0, 180), 0.f, 0, 3.f);
 				draw->AddRect(ImVec2(minx, miny), ImVec2(maxx, maxy), boxcol, 0.f, 0, 1.5f);
 
+				/// barra de vida vertical à esquerda da caixa (verde->vermelho conforme a vida)
 				if (m_health)
 				{
 					float frac = hp / 20.0f;
@@ -83,6 +92,7 @@ void c_esp::on_draw(ImDrawList* draw)
 		}
 	}
 
+	/// local/world (shared_ptr) liberam suas refs no destrutor, aqui mesmo (thread de render)
 	env->DeleteLocalRef(mc);
 }
 

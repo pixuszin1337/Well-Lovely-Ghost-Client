@@ -65,9 +65,15 @@
 #include "cheats/impl/headers/bridgeassist.h"
 #include "cheats/impl/headers/blockin.h"
 #include "cheats/impl/headers/nickhider.h"
+#include "cheats/impl/headers/backtrack.h"
+#include "cheats/impl/headers/hitselect.h"
+#include "cheats/impl/headers/reachlimiter.h"
+#include "cheats/impl/headers/clickassist.h"
+
 
 jvmtiEnv* jvmti_env;
 
+/// Anexa na JVM.
 bool welllovely::c_welllovely::attach()
 {
 	auto jvm_dll = wrapper::get_module_handle(xorstr_("jvm.dll"));
@@ -134,9 +140,14 @@ void welllovely::c_welllovely::run()
 
 	modules::instance = std::make_unique<modules::c_manager>();
 
+	/// Registra todos os módulos (a ordem define a ordem dentro da aba/categoria).
 	modules::instance->add<c_reach>();
 	modules::instance->add<c_aimbot>();
 	modules::instance->add<c_autoclicker>();
+	modules::instance->add<c_backtrack>();
+	modules::instance->add<c_hitselect>();
+	modules::instance->add<c_reachlimiter>();
+	modules::instance->add<c_clickassist>();
 	modules::instance->add<c_strafe>();
 	modules::instance->add<c_sprint>();
 	modules::instance->add<c_esp>();
@@ -227,6 +238,7 @@ void welllovely::c_welllovely::run()
 	}
 }
 
+/// Chamado quando é hora de desmontar tudo.
 void welllovely::c_welllovely::dispose()
 {
 	input_hook::stop();
@@ -440,6 +452,205 @@ static void dump_vanilla_classes()
 	wrapper::dbg_log(std::string("Vanilla dump: ") + path.string());
 }
 
+static void dump_custom_classes()
+{
+	char appdata[MAX_PATH]{};
+	if (GetEnvironmentVariableA("APPDATA", appdata, MAX_PATH) == 0)
+		return;
+
+	auto dir = std::filesystem::path(appdata) / "WellLovely";
+	std::filesystem::create_directories(dir);
+	auto path = dir / "custom_dump.txt";
+
+	std::ofstream f(path);
+	if (!f) return;
+
+	f << "=====================================\n";
+	f << " CUSTOM CLIENT DUMP - WellLovely\n";
+	f << " Versao: " << sdk::version_string() << "\n";
+	f << "=====================================\n\n";
+
+	auto env = welllovely::instance->get_env();
+
+	struct class_info { const char* name; const char* label; };
+	class_info to_dump[] = {
+		{ "net.minecraft.client.Minecraft",       "Minecraft" },
+		{ "net.minecraft.entity.Entity",          "Entity" },
+		{ "net.minecraft.entity.EntityLivingBase", "EntityLivingBase" },
+		{ "net.minecraft.client.entity.EntityPlayerSP", "EntityPlayerSP" },
+		{ "net.minecraft.util.AxisAlignedBB",     "AxisAlignedBB" },
+		{ "net.minecraft.util.Vec3",              "Vec3" },
+		{ "net.minecraft.world.World",            "World" },
+		{ "net.minecraft.client.multiplayer.WorldClient", "WorldClient" },
+		{ "net.minecraft.client.multiplayer.PlayerControllerMP", "PlayerControllerMP" },
+		{ "com.moonsworth.lunar.IHCCRCCOHRCCIORHHCROORROCICRHI.OICRICHRROHOCOOHIOIRIIHIICIOCC.IOHOHIHHHHORRCCRHCRCHCRIOIHRHH", "Lunar BB Wrapper" },
+	};
+
+	for (auto& info : to_dump)
+	{
+		auto cls = welllovely::instance->find_class_quiet(info.name);
+		if (!cls)
+		{
+			f << "=== " << info.name << " (" << info.label << ") === NOT FOUND\n\n";
+			continue;
+		}
+
+		f << "=== " << info.name << " (" << info.label << ") ===\n";
+
+		jint field_count = 0;
+		jfieldID* fields = nullptr;
+		jvmti_env->GetClassFields(cls, &field_count, &fields);
+
+		f << "  FIELDS (" << field_count << "):\n";
+		for (jint i = 0; i < field_count; i++)
+		{
+			char* name = nullptr;
+			char* sig = nullptr;
+			jvmti_env->GetFieldName(cls, fields[i], &name, &sig, nullptr);
+
+			jint mods = 0;
+			jvmti_env->GetFieldModifiers(cls, fields[i], &mods);
+
+			f << "    " << (name ? name : "?") << " " << (sig ? sig : "?");
+			if (mods & 0x0008) f << " [static]";
+			if (mods & 0x0010) f << " [final]";
+			f << "\n";
+
+			if (name) jvmti_env->Deallocate(reinterpret_cast<unsigned char*>(name));
+			if (sig)  jvmti_env->Deallocate(reinterpret_cast<unsigned char*>(sig));
+		}
+		if (fields) jvmti_env->Deallocate(reinterpret_cast<unsigned char*>(fields));
+
+		jint method_count = 0;
+		jmethodID* methods = nullptr;
+		jvmti_env->GetClassMethods(cls, &method_count, &methods);
+
+		f << "  METHODS (" << method_count << "):\n";
+		for (jint i = 0; i < method_count; i++)
+		{
+			char* name = nullptr;
+			char* sig = nullptr;
+			jvmti_env->GetMethodName(methods[i], &name, &sig, nullptr);
+
+			f << "    " << (name ? name : "?") << " " << (sig ? sig : "?") << "\n";
+
+			if (name) jvmti_env->Deallocate(reinterpret_cast<unsigned char*>(name));
+			if (sig)  jvmti_env->Deallocate(reinterpret_cast<unsigned char*>(sig));
+		}
+		if (methods) jvmti_env->Deallocate(reinterpret_cast<unsigned char*>(methods));
+
+		f << "\n";
+		env->DeleteLocalRef(cls);
+	}
+
+	f << "\n=====================================\n";
+	f << " SCAN: classes com 'AABB' ou 'Aligned' no nome\n";
+	f << "=====================================\n\n";
+
+	jint scan_count = 0;
+	jclass* scan_classes = nullptr;
+	jvmti_env->GetLoadedClasses(&scan_count, &scan_classes);
+
+	for (jint ci = 0; ci < scan_count; ci++)
+	{
+		char* cls_sig = nullptr;
+		jvmti_env->GetClassSignature(scan_classes[ci], &cls_sig, nullptr);
+		if (!cls_sig) continue;
+
+		std::string sig_str(cls_sig);
+		jvmti_env->Deallocate(reinterpret_cast<unsigned char*>(cls_sig));
+
+		if (sig_str.find("AABB") != std::string::npos ||
+			sig_str.find("Aligned") != std::string::npos ||
+			sig_str.find("AxisAligned") != std::string::npos ||
+			sig_str.find("BoundingBox") != std::string::npos ||
+			sig_str.find("boundingBox") != std::string::npos)
+		{
+			f << "  MATCH: " << sig_str << "\n";
+		}
+	}
+
+	if (scan_classes)
+		jvmti_env->Deallocate(reinterpret_cast<unsigned char*>(scan_classes));
+
+	f << "\n=====================================\n";
+	f << " SCAN: implementors da interface Lunar BB Wrapper\n";
+	f << "=====================================\n\n";
+
+	auto bb_iface = welllovely::instance->find_class_quiet(
+		"com.moonsworth.lunar.IHCCRCCOHRCCIORHHCROORROCICRHI.OICRICHRROHOCOOHIOIRIIHIICIOCC.IOHOHIHHHHORRCCRHCRCHCRIOIHRHH");
+
+	if (bb_iface)
+	{
+		jint all_count = 0;
+		jclass* all_classes = nullptr;
+		jvmti_env->GetLoadedClasses(&all_count, &all_classes);
+
+		for (jint ci = 0; ci < all_count; ci++)
+		{
+			jboolean is_iface = JNI_FALSE;
+			jvmti_env->IsInterface(all_classes[ci], &is_iface);
+			if (is_iface) continue;
+
+			if (env->IsAssignableFrom(all_classes[ci], bb_iface))
+			{
+				if (env->IsSameObject(all_classes[ci], bb_iface)) continue;
+
+				char* impl_sig = nullptr;
+				jvmti_env->GetClassSignature(all_classes[ci], &impl_sig, nullptr);
+				f << "  IMPLEMENTOR: " << (impl_sig ? impl_sig : "?") << "\n";
+				if (impl_sig) jvmti_env->Deallocate(reinterpret_cast<unsigned char*>(impl_sig));
+
+				jint fc = 0;
+				jfieldID* flds = nullptr;
+				jvmti_env->GetClassFields(all_classes[ci], &fc, &flds);
+				f << "    FIELDS (" << fc << "):\n";
+				for (jint fi = 0; fi < fc; fi++)
+				{
+					char* fn = nullptr; char* fs = nullptr;
+					jvmti_env->GetFieldName(all_classes[ci], flds[fi], &fn, &fs, nullptr);
+					jint fm = 0;
+					jvmti_env->GetFieldModifiers(all_classes[ci], flds[fi], &fm);
+					f << "      " << (fn ? fn : "?") << " " << (fs ? fs : "?");
+					if (fm & 0x0008) f << " [static]";
+					if (fm & 0x0010) f << " [final]";
+					f << "\n";
+					if (fn) jvmti_env->Deallocate(reinterpret_cast<unsigned char*>(fn));
+					if (fs) jvmti_env->Deallocate(reinterpret_cast<unsigned char*>(fs));
+				}
+				if (flds) jvmti_env->Deallocate(reinterpret_cast<unsigned char*>(flds));
+
+				jint mc2 = 0;
+				jmethodID* mtds = nullptr;
+				jvmti_env->GetClassMethods(all_classes[ci], &mc2, &mtds);
+				f << "    METHODS (" << mc2 << "):\n";
+				for (jint mi = 0; mi < mc2; mi++)
+				{
+					char* mn = nullptr; char* ms = nullptr;
+					jvmti_env->GetMethodName(mtds[mi], &mn, &ms, nullptr);
+					f << "      " << (mn ? mn : "?") << " " << (ms ? ms : "?") << "\n";
+					if (mn) jvmti_env->Deallocate(reinterpret_cast<unsigned char*>(mn));
+					if (ms) jvmti_env->Deallocate(reinterpret_cast<unsigned char*>(ms));
+				}
+				if (mtds) jvmti_env->Deallocate(reinterpret_cast<unsigned char*>(mtds));
+				f << "\n";
+			}
+		}
+
+		if (all_classes) jvmti_env->Deallocate(reinterpret_cast<unsigned char*>(all_classes));
+		env->DeleteLocalRef(bb_iface);
+	}
+	else
+	{
+		f << "  BB interface NOT FOUND\n";
+	}
+
+	f << "\nDump completo.\n";
+	f.close();
+
+	wrapper::dbg_log(std::string("Custom client dump: ") + path.string());
+}
+
 void welllovely::c_welllovely::get_launchwrapper()
 {
 	if (CUSTOM_CLIENT)
@@ -489,9 +700,12 @@ void welllovely::c_welllovely::get_launchwrapper()
 		get_env()->DeleteLocalRef(cl_class);
 		get_env()->DeleteLocalRef(cl);
 		jvmti_env->Deallocate(reinterpret_cast<unsigned char*>(classes));
+
+		dump_custom_classes();
 		return;
 	}
 
+	/// Tenta Forge (LaunchClassLoader). Se não existir, é Vanilla.
 	jclass launchwrapper_cls = get_env()->FindClass(xorstr_("net/minecraft/launchwrapper/LaunchClassLoader"));
 	if (get_env()->ExceptionCheck())
 	{
@@ -501,7 +715,7 @@ void welllovely::c_welllovely::get_launchwrapper()
 
 	if (launchwrapper_cls)
 	{
-
+		/// Forge — caminho original.
 		jclass launch_cls = get_env()->FindClass(xorstr_("net/minecraft/launchwrapper/Launch"));
 		if (!launch_cls)
 		{
@@ -519,6 +733,8 @@ void welllovely::c_welllovely::get_launchwrapper()
 		return;
 	}
 
+	/// Sem LaunchClassLoader e sem custom client → Vanilla MC.
+	/// Usa JVMTI pra achar a classe Minecraft pelo nome Notch e pegar o ClassLoader dela.
 	BADLION_CLIENT = true;
 	wrapper::dbg_log(xorstr_("Vanilla MC detected — using Notch mappings"));
 
@@ -592,5 +808,6 @@ void welllovely::c_welllovely::hook()
 		MH_EnableHook(MH_ALL_HOOKS);
 	}
 }
+
 
 std::unique_ptr<welllovely::c_welllovely> welllovely::instance;

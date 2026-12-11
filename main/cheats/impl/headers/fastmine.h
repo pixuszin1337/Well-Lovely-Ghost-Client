@@ -3,6 +3,13 @@
 #include "impl.h"
 #include "../../module.h"
 
+/// Fast Mine (FDP: FastBreak) — acelera a quebra de blocos:
+///   - blockHitDelay = 0: remove o delay de 5 ticks entre quebrar um bloco e
+///     começar o próximo;
+///   - curBlockDamageMP: o progresso da quebra atual (0..1); quando passa do
+///     threshold, já seta 1.0 → bloco quebra "instantaneamente".
+/// Campos do PlayerController (Minecraft.playerController).
+
 class c_fastmine : public c_module {
 	float m_threshold = 0.8f;
 
@@ -26,7 +33,9 @@ public:
 			m_resolved = true;
 
 			auto mc_cls = env->GetObjectClass(ctx->minecraft);
-
+			/// ATENÇÃO ao descriptor: o campo é declarado como PlayerControllerMP
+			/// (classe concreta 1.8.9), não PlayerController (a base abstrata) —
+			/// GetFieldID exige o tipo EXATO, senão NoSuchFieldError silencioso.
 			m_pc_fid = env->GetFieldID(mc_cls,
 				CUSTOM_CLIENT ? xorstr_("playerController") : BADLION_CLIENT ? xorstr_("c") : xorstr_("field_71442_b"),
 				!BADLION_CLIENT ? xorstr_("Lnet/minecraft/client/multiplayer/PlayerControllerMP;") : xorstr_("Lbje;"));
