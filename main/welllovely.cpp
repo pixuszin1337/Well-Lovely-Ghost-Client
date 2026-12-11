@@ -70,6 +70,7 @@
 #include "cheats/impl/headers/hitselect.h"
 #include "cheats/impl/headers/reachlimiter.h"
 #include "cheats/impl/headers/clickassist.h"
+#include "cheats/impl/headers/streamproof.h"
 
 
 jvmtiEnv* jvmti_env;
@@ -158,6 +159,7 @@ void welllovely::c_welllovely::run()
 	modules::instance->add<c_velocity>();
 	modules::instance->add<c_hitboxes>();
 	modules::instance->add<c_fullbright>();
+	modules::instance->add<c_streamproof>();
 	modules::instance->add<c_nofall>();
 	modules::instance->add<c_triggerbot>();
 	modules::instance->add<c_fastplace>();
