@@ -72,6 +72,7 @@
 #include "cheats/impl/headers/clickassist.h"
 #include "cheats/impl/headers/streamproof.h"
 #include "cheats/impl/headers/autodestruct.h"
+#include "../sdk/minecraft/packet/packet.h"
 
 
 jvmtiEnv* jvmti_env;
@@ -204,6 +205,8 @@ void welllovely::c_welllovely::run()
 	modules::instance->add<c_configs>();
 
 	config::load_last();
+
+	packet::init(get_env());
 
 	while (b_running)
 	{
