@@ -1,4 +1,5 @@
 #include "../headers/reach.h"
+#include "../headers/backtrack.h"
 
 void c_reach::on_tick(std::shared_ptr<c_context> ctx)
 {
@@ -37,12 +38,21 @@ void c_reach::on_tick(std::shared_ptr<c_context> ctx)
 					continue;
 
 				auto entity_position = entity->get_position();
-				auto hypothenuse_distance = hypot(position.x - entity_position.x, position.z - entity_position.z);
+
+				auto bt_position = entity_position;
+				if (c_backtrack::is_active())
+				{
+					int eid = c_backtrack::get_entity_id(welllovely::instance->get_env(), entity->get_object());
+					if (eid >= 0)
+						bt_position = c_backtrack::closest_position(position, eid);
+				}
+
+				auto hypothenuse_distance = hypot(position.x - bt_position.x, position.z - bt_position.z);
 
 				if (distance > hypothenuse_distance)
 					distance -= hypothenuse_distance;
 
-				auto angles = sdk::util::get_angles(position, entity_position);
+				auto angles = sdk::util::get_angles(position, bt_position);
 				auto difference = sdk::util::wrap_to_180(-(ctx->local->get_yaw() - angles.first));
 
 				if (std::abs(difference) > 180.0f)

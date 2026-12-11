@@ -1,4 +1,5 @@
 #include "../headers/autoclicker.h"
+#include "../headers/clickassist.h"
 #include "../../../../sdk/input/input_hook.h"
 
 void c_autoclicker::on_tick(std::shared_ptr<c_context> ctx)
@@ -56,6 +57,9 @@ void c_autoclicker::on_tick(std::shared_ptr<c_context> ctx)
 		std::uniform_real_distribution<float> dist(lo, hi);
 		m_next_delay = static_cast<long>(dist(m_rng));
 	}
+
+	if (c_clickassist::is_active())
+		m_next_delay = c_clickassist::adjust_delay(m_next_delay);
 
 	m_up_delay = (std::min)(40L, m_next_delay / 2);
 
