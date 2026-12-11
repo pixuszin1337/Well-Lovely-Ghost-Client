@@ -108,7 +108,7 @@
     <Link>
       <SubSystem>Console</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>opengl32.lib;winhttp.lib;crypt32.lib;Psapi.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>opengl32.lib;winhttp.lib;crypt32.lib;Psapi.lib;dwmapi.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -143,7 +143,7 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>false</GenerateDebugInformation>
-      <AdditionalDependencies>opengl32.lib;winhttp.lib;crypt32.lib;Psapi.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>opengl32.lib;winhttp.lib;crypt32.lib;Psapi.lib;dwmapi.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -178,6 +178,7 @@
     <ClCompile Include="main\cheats\config.cpp" />
     <ClCompile Include="main\welllovely.cpp" />
     <ClCompile Include="main\hooks\swap_buffers.cpp" />
+    <ClCompile Include="main\hooks\overlay_window.cpp" />
     <ClCompile Include="main\hooks\wndproc.cpp" />
     <ClCompile Include="main\hooks\veh_hook.cpp" />
     <ClCompile Include="sdk\hook\buffer.c" />
