@@ -34,3 +34,12 @@ debug.log
 
 # Context doc (personal paths)
 context-prompt.md
+
+# Vault / internal docs (not for GitHub)
+Vault/
+docs/superpowers/
+.superpowers/
+
+# Cache files
+*.cachefile
+*.ncb
