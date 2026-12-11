@@ -1,5 +1,6 @@
 #include "welllovely.h"
 #include "hooks/veh_hook.h"
+#include "hooks/overlay_window.h"
 
 #include <cstring>
 #include <filesystem>
@@ -259,6 +260,8 @@ void welllovely::c_welllovely::dispose()
 		}
 
 		std::this_thread::sleep_for(std::chrono::milliseconds(250));
+
+		overlay::destroy();
 
 		ImGui_ImplOpenGL2_Shutdown();
 		if (hooks::gl_context && hooks::gl_context->m_glrenderctx)

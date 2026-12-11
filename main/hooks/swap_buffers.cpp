@@ -1,5 +1,6 @@
 #include "../welllovely.h"
 #include "veh_hook.h"
+#include "overlay_window.h"
 
 #include "../cheats/module_manager.h"
 #include "../cheats/config.h"
@@ -162,7 +163,12 @@ int __stdcall welllovely::hooks::swap_buffers_hk(HDC hdc) {
 		return call_original_swap(hdc);
 
 	if (cur_window != welllovely::hooks::mc_hwnd)
+	{
 		setup_overlay(cur_window, hdc);
+
+		if (overlay::g_streamproof.load(std::memory_order_relaxed) && overlay::is_active())
+			overlay::destroy();
+	}
 
 	if (!gl_context || !gl_context->m_glrenderctx)
 		return call_original_swap(hdc);
@@ -177,6 +183,24 @@ int __stdcall welllovely::hooks::swap_buffers_hk(HDC hdc) {
 	/// de resolução, DC reciclado, etc), pula sem crashar.
 	if (!wglMakeCurrent(hdc, gl_context->m_glrenderctx))
 		return call_original_swap(hdc);
+
+	bool sp_on = overlay::g_streamproof.load(std::memory_order_relaxed);
+
+	if (sp_on && !overlay::is_active())
+	{
+		if (!overlay::create(cur_window, gl_context->m_glrenderctx))
+			sp_on = false;
+	}
+	else if (!sp_on && overlay::is_active())
+	{
+		overlay::destroy();
+	}
+
+	if (sp_on && overlay::is_active())
+	{
+		overlay::sync_position();
+		overlay::set_interactive(welllovely::instance->b_open);
+	}
 
 	if (CUSTOM_CLIENT)
 	{
@@ -266,6 +290,13 @@ int __stdcall welllovely::hooks::swap_buffers_hk(HDC hdc) {
 			if (mouse_next_mid)
 				while (jni->CallStaticBooleanMethod(mouse_cls, mouse_next_mid)) {}
 		}
+	}
+
+	if (sp_on && overlay::is_active())
+	{
+		wglMakeCurrent(overlay::get_hdc(), overlay::get_glrc());
+		glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+		glClear(GL_COLOR_BUFFER_BIT);
 	}
 
 	ImGuiIO& io = ImGui::GetIO();
@@ -595,10 +626,16 @@ int __stdcall welllovely::hooks::swap_buffers_hk(HDC hdc) {
 	ImGui::Render();
 	ImGui_ImplOpenGL2_RenderDrawData(ImGui::GetDrawData());
 
-	/// Volta pro contexto do jogo (o que estava ativo quando o hook começou)
-	wglMakeCurrent(hdc, game_ctx);
+	if (sp_on && overlay::is_active())
+	{
+		SwapBuffers(overlay::get_hdc());
+		wglMakeCurrent(hdc, game_ctx);
+	}
+	else
+	{
+		wglMakeCurrent(hdc, game_ctx);
+	}
 
-	/// Call original and dip
 	return call_original_swap(hdc);
 }
 
