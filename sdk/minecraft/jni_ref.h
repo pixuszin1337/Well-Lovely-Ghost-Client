@@ -65,6 +65,22 @@ namespace jni {
 		return id;
 	}
 
+	inline jfieldID find_static_field(JNIEnv* env, jclass cls, const char* name, const char* signature)
+	{
+		const auto id = env->GetStaticFieldID(cls, name, signature);
+		if (!id)
+			clear_exception(env);
+		return id;
+	}
+
+	inline jmethodID find_static_method(JNIEnv* env, jclass cls, const char* name, const char* signature)
+	{
+		const auto id = env->GetStaticMethodID(cls, name, signature);
+		if (!id)
+			clear_exception(env);
+		return id;
+	}
+
 	template<class F>
 	void for_each(JNIEnv* env, jobjectArray array, F&& visit)
 	{

@@ -184,6 +184,8 @@
     <ClCompile Include="main\cheats\ini.cpp" />
     <ClCompile Include="main\welllovely.cpp" />
     <ClCompile Include="main\class_dump.cpp" />
+    <ClCompile Include="main\menu.cpp" />
+    <ClCompile Include="main\hooks\game_input.cpp" />
     <ClCompile Include="main\hooks\swap_buffers.cpp" />
     <ClCompile Include="main\hooks\overlay_window.cpp" />
     <ClCompile Include="main\hooks\wndproc.cpp" />
@@ -225,6 +227,8 @@
     <ClInclude Include="sdk\minecraft\jvmti_util.h" />
     <ClInclude Include="sdk\utils\paths.h" />
     <ClInclude Include="main\class_dump.h" />
+    <ClInclude Include="main\menu.h" />
+    <ClInclude Include="main\hooks\game_input.h" />
     <ClInclude Include="main\cheats\impl\headers\aimbot.h" />
     <ClInclude Include="main\cheats\impl\headers\autoclicker.h" />
     <ClInclude Include="main\cheats\impl\headers\esp.h" />
