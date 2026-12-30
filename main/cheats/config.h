@@ -1,5 +1,9 @@
 #pragma once
 
+#include "ini.h"
+
+#include <cstdio>
+#include <cstring>
 #include <string>
 #include <map>
 #include <vector>
@@ -35,7 +39,7 @@ public:
     int get_int(const char* key, int def) const {
         auto it = m_values.find(key);
         if (it == m_values.end()) return def;
-        try { return std::stoi(it->second); } catch (...) { return def; }
+        return ini::parse_int(it->second).value_or(def);
     }
     bool get_bool(const char* key, bool def) const {
         auto it = m_values.find(key);
@@ -59,16 +63,20 @@ public:
 };
 
 namespace config {
-    bool save(const std::string& name);
-    bool load(const std::string& name);
-    bool remove(const std::string& name);
-    std::vector<std::string> list();
-    std::string get_dir();
+    /// O nome vira nome de arquivo: sem separadores de pasta nem caracteres proibidos no Windows.
+    inline bool is_valid_name(const std::string& name) {
+        if (name.empty()) return false;
+        for (const char c : name)
+            if (static_cast<unsigned char>(c) < 32 || std::strchr("<>:\"/\\|?*", c)) return false;
+        return true;
+    }
+
+    /// server_ip vazio = perfil global.
+    bool save(const std::string& name, const std::string& server_ip = "");
+    bool load(const std::string& name, const std::string& server_ip = "");
+    bool remove(const std::string& name, const std::string& server_ip = "");
+    std::vector<std::string> list(const std::string& server_ip = "");
+
     void save_last(const std::string& name);
     bool load_last();
-
-    std::string get_dir_for_server(const std::string& server_ip);
-    bool save(const std::string& name, const std::string& server_ip);
-    bool load(const std::string& name, const std::string& server_ip);
-    std::vector<std::string> list(const std::string& server_ip);
 }

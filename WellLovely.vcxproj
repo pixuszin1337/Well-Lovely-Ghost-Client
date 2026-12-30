@@ -181,6 +181,7 @@
     <ClCompile Include="main\cheats\impl\src\reachlimiter.cpp" />
     <ClCompile Include="main\cheats\impl\src\clickassist.cpp" />
     <ClCompile Include="main\cheats\config.cpp" />
+    <ClCompile Include="main\cheats\ini.cpp" />
     <ClCompile Include="main\welllovely.cpp" />
     <ClCompile Include="main\hooks\swap_buffers.cpp" />
     <ClCompile Include="main\hooks\overlay_window.cpp" />
@@ -211,6 +212,7 @@
   <ItemGroup>
     <ClInclude Include="main\cheats\cheat.h" />
     <ClInclude Include="main\cheats\config.h" />
+    <ClInclude Include="main\cheats\ini.h" />
     <ClInclude Include="main\cheats\module.h" />
     <ClInclude Include="main\cheats\module_manager.h" />
     <ClInclude Include="main\cheats\impl\headers\aimbot.h" />

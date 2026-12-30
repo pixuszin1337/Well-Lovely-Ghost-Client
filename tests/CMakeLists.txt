@@ -1,0 +1,21 @@
+cmake_minimum_required(VERSION 3.15)
+project(WellLovelyTests CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+find_package(Threads REQUIRED)
+enable_testing()
+
+function(add_unit_test name)
+    add_executable(${name} ${name}.cpp ${ARGN})
+    target_include_directories(${name} PRIVATE ../main/cheats)
+    target_link_libraries(${name} PRIVATE Threads::Threads)
+    if(MSVC)
+        target_compile_options(${name} PRIVATE /W4 /WX /utf-8 /permissive-)
+    else()
+        target_compile_options(${name} PRIVATE -Wall -Wextra -Werror)
+    endif()
+    add_test(NAME ${name} COMMAND ${name})
+endfunction()
+
+add_unit_test(config_tests ../main/cheats/ini.cpp)
