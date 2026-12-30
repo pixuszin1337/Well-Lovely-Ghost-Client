@@ -149,9 +149,6 @@
     <ClInclude Include="main\welllovely_logo.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="main\lovedays_font.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="main\icons.h">
       <Filter>Header Files</Filter>
     </ClInclude>

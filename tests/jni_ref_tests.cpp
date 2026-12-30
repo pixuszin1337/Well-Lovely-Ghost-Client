@@ -28,6 +28,8 @@ static jfieldID JNICALL get_field_id(JNIEnv*, jclass, const char*, const char*) 
     return nullptr;
 }
 
+static jclass JNICALL get_object_class(JNIEnv*, jobject) { return static_cast<jclass>(ref(50)); }
+
 struct fake_env {
     JNINativeInterface_ table{};
     JNIEnv env{};
@@ -41,6 +43,7 @@ struct fake_env {
         table.GetArrayLength = get_array_length;
         table.GetObjectArrayElement = get_object_array_element;
         table.GetFieldID = get_field_id;
+        table.GetObjectClass = get_object_class;
         env.functions = &table;
     }
 };
@@ -94,6 +97,33 @@ static void test_missing_field_clears_exception() {
     CHECK(!pending);
 }
 
+static void test_missing_member_uses_fallback() {
+    fake_env fake;
+    CHECK(jni::get<int>(&fake.env, ref(1), "x", 7) == 7);
+    jni::set(&fake.env, ref(1), "x", 7);
+    CHECK(!jni::get_object(&fake.env, ref(1), "x", "I"));
+    CHECK(!pending);
+    CHECK(deleted.size() == 3);
+}
+
+static void test_null_object_uses_fallback() {
+    fake_env fake;
+    CHECK(jni::get<float>(&fake.env, nullptr, "x", 1.0f) == 1.0f);
+    CHECK(jni::call<bool>(&fake.env, nullptr, "x", true));
+    CHECK(!jni::call_object(&fake.env, nullptr, "x", "()I"));
+    CHECK(jni::to_string(&fake.env, nullptr).empty());
+}
+
+static void test_release_gives_up_ownership() {
+    fake_env fake;
+    {
+        jni::local_ref<> a(&fake.env, ref(1));
+        CHECK(a.release() == ref(1));
+        CHECK(!a);
+    }
+    CHECK(deleted.empty());
+}
+
 static_assert(!std::is_copy_constructible_v<jni::local_ref<>>);
 
 int main() {
@@ -102,6 +132,9 @@ int main() {
     test_move_assignment_releases_both();
     test_for_each_skips_null_and_releases();
     test_missing_field_clears_exception();
+    test_missing_member_uses_fallback();
+    test_null_object_uses_fallback();
+    test_release_gives_up_ownership();
 
     if (failures) return 1;
     std::cout << "all jni_ref tests passed\n";

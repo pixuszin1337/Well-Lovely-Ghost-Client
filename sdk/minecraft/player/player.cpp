@@ -1,323 +1,204 @@
 #include "player.h"
 
-#include "../../../main/welllovely.h"
 #include "../axisaligned/axisalignedbb.h"
-#include "../jni_cache.h"
+#include "../mappings.h"
 
-c_player::c_player(jobject obj)
-{
-	player_obj = obj;
+#include <optional>
+
+namespace {
+	using sdk::mapped_name;
+
+	struct mapped_vec {
+		mapped_name x, y, z;
+	};
+
+	constexpr mapped_vec position{ { "posX", "s", "field_70165_t" }, { "posY", "t", "field_70163_u" }, { "posZ", "u", "field_70161_v" } };
+	constexpr mapped_vec last_tick_position{ { "lastTickPosX", "P", "field_70142_S" }, { "lastTickPosY", "Q", "field_70137_T" }, { "lastTickPosZ", "R", "field_70136_U" } };
+	constexpr mapped_vec motion{ { "motionX", "v", "field_70159_w" }, { "motionY", "w", "field_70181_x" }, { "motionZ", "x", "field_70179_y" } };
+
+	constexpr mapped_name yaw_field{ "rotationYaw", "y", "field_70177_z" };
+	constexpr mapped_name prev_yaw_field{ "prevRotationYaw", "A", "field_70126_B" };
+	constexpr mapped_name pitch_field{ "rotationPitch", "z", "field_70125_A" };
+	constexpr mapped_name hurt_time_field{ "hurtTime", "au", "field_70737_aN" };
+	constexpr mapped_name move_forward_field{ "moveForward", "ba", "field_70701_bs" };
+	constexpr mapped_name move_strafe_field{ "moveStrafing", "aZ", "field_70702_br" };
+	constexpr mapped_name on_ground_field{ "onGround", "C", "field_70122_E" };
+	constexpr mapped_name fall_distance_field{ "fallDistance", "S", "field_70143_R" };
+
+	JNIEnv* env()
+	{
+		return welllovely::instance->get_env();
+	}
+
+	std::optional<sdk::vec3d> read_vec(jobject object, const mapped_vec& names)
+	{
+		const auto cls = jni::class_of(env(), object);
+		const auto x = jni::find_field(env(), cls, names.x, "D");
+		const auto y = jni::find_field(env(), cls, names.y, "D");
+		const auto z = jni::find_field(env(), cls, names.z, "D");
+		if (!x || !y || !z)
+			return std::nullopt;
+
+		return sdk::vec3d{ env()->GetDoubleField(object, x), env()->GetDoubleField(object, y), env()->GetDoubleField(object, z) };
+	}
 }
+
+c_player::c_player(jobject obj) : player_obj(obj) {}
 
 c_player::~c_player()
 {
-	welllovely::instance->get_env()->DeleteLocalRef(player_obj);
+	env()->DeleteLocalRef(player_obj);
 }
 
 bool c_player::is_invisible()
 {
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-
-	jmethodID invisible_md = env->GetMethodID(cls, CUSTOM_CLIENT ? xorstr_("isInvisible") : BADLION_CLIENT ? xorstr_("ax") : xorstr_("func_82150_aj"), xorstr_("()Z"));
-
-	env->DeleteLocalRef(cls);
-
-	if (!invisible_md)
-	{
-		env->ExceptionClear();
-		return false;
-	}
-
-	return env->CallBooleanMethod(player_obj, invisible_md);
+	return jni::call<bool>(env(), player_obj, mapped_name{ "isInvisible", "ax", "func_82150_aj" });
 }
 
 bool c_player::is_sprinting()
 {
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-
-	auto mid = env->GetMethodID(cls, CUSTOM_CLIENT ? xorstr_("isSprinting") : BADLION_CLIENT ? xorstr_("bE") : xorstr_("func_70051_ag"), xorstr_("()Z"));
-
-	env->DeleteLocalRef(cls);
-
-	if (!mid)
-	{
-		env->ExceptionClear();
-		return false;
-	}
-
-	return env->CallBooleanMethod(player_obj, mid);
+	return jni::call<bool>(env(), player_obj, mapped_name{ "isSprinting", "bE", "func_70051_ag" });
 }
 
 float c_player::get_ai_move_speed()
 {
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-
-	auto mid = env->GetMethodID(cls, CUSTOM_CLIENT ? xorstr_("getAIMoveSpeed") : BADLION_CLIENT ? xorstr_("bK") : xorstr_("func_110611_ar"), xorstr_("()F"));
-
-	env->DeleteLocalRef(cls);
-
-	if (!mid)
-	{
-		env->ExceptionClear();
-		return -1.0f;
-	}
-
-	return env->CallFloatMethod(player_obj, mid);
-}
-
-float c_player::get_hurt_time()
-{
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-
-	auto fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("hurtTime") : BADLION_CLIENT ? xorstr_("au") : xorstr_("field_70737_aN"), xorstr_("I"));
-
-	env->DeleteLocalRef(cls);
-
-	if (!fid)
-	{
-		env->ExceptionClear();
-		return 0.0f;
-	}
-
-	return static_cast<float>(env->GetIntField(player_obj, fid));
-}
-
-float c_player::get_moveforward()
-{
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-	auto fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("moveForward") : BADLION_CLIENT ? xorstr_("ba") : xorstr_("field_70701_bs"), xorstr_("F"));
-	env->DeleteLocalRef(cls);
-	if (!fid) { env->ExceptionClear(); return 0.0f; }
-	return env->GetFloatField(player_obj, fid);
-}
-
-float c_player::get_movestrafe()
-{
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-	auto fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("moveStrafing") : BADLION_CLIENT ? xorstr_("aZ") : xorstr_("field_70702_br"), xorstr_("F"));
-	env->DeleteLocalRef(cls);
-	if (!fid) { env->ExceptionClear(); return 0.0f; }
-	return env->GetFloatField(player_obj, fid);
-}
-
-sdk::vec3d c_player::get_motion_vector()
-{
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-	auto mox_fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("motionX") : BADLION_CLIENT ? xorstr_("v") : xorstr_("field_70159_w"), xorstr_("D"));
-	auto moy_fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("motionY") : BADLION_CLIENT ? xorstr_("w") : xorstr_("field_70181_x"), xorstr_("D"));
-	auto moz_fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("motionZ") : BADLION_CLIENT ? xorstr_("x") : xorstr_("field_70179_y"), xorstr_("D"));
-	env->DeleteLocalRef(cls);
-
-	return sdk::vec3d{
-		env->GetDoubleField(player_obj, mox_fid),
-		env->GetDoubleField(player_obj, moy_fid),
-		env->GetDoubleField(player_obj, moz_fid)
-	};
-}
-
-void c_player::get_motion_vector(sdk::vec3d vec)
-{
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-	auto mox_fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("motionX") : BADLION_CLIENT ? xorstr_("v") : xorstr_("field_70159_w"), xorstr_("D"));
-	auto moy_fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("motionY") : BADLION_CLIENT ? xorstr_("w") : xorstr_("field_70181_x"), xorstr_("D"));
-	auto moz_fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("motionZ") : BADLION_CLIENT ? xorstr_("x") : xorstr_("field_70179_y"), xorstr_("D"));
-	env->DeleteLocalRef(cls);
-
-	env->SetDoubleField(player_obj, mox_fid, vec.x);
-	env->SetDoubleField(player_obj, moy_fid, vec.y);
-	env->SetDoubleField(player_obj, moz_fid, vec.z);
-}
-
-bool c_player::is_on_ground()
-{
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-	auto fid = jni_cache::field(env, cls, CUSTOM_CLIENT ? xorstr_("onGround") : BADLION_CLIENT ? xorstr_("C") : xorstr_("field_70122_E"), xorstr_("Z"));
-	env->DeleteLocalRef(cls);
-	if (!fid) { env->ExceptionClear(); return false; }
-	return env->GetBooleanField(player_obj, fid);
+	return jni::call<float>(env(), player_obj, mapped_name{ "getAIMoveSpeed", "bK", "func_110611_ar" }, -1.0f);
 }
 
 float c_player::get_health()
 {
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-
-	auto get_health_mid = jni_cache::method(env, cls, CUSTOM_CLIENT ? xorstr_("getHealth") : BADLION_CLIENT ? xorstr_("bn") : xorstr_("func_110143_aJ"), xorstr_("()F"));
-
-	env->DeleteLocalRef(cls);
-
-	if (!get_health_mid)
-	{
-		env->ExceptionClear();
-		return 1337.f;
-	}
-
-	return env->CallFloatMethod(player_obj, get_health_mid);
+	return jni::call<float>(env(), player_obj, mapped_name{ "getHealth", "bn", "func_110143_aJ" }, 1337.f);
 }
 
-sdk::vec3d c_player::get_position()
+float c_player::get_hurt_time()
 {
-	auto player_class = welllovely::instance->get_env()->GetObjectClass(player_obj);
-
-	jfieldID pos_x_fid, pos_y_fid, pos_z_fid;
-
-	auto env = welllovely::instance->get_env();
-
-	if (CUSTOM_CLIENT) {
-		pos_x_fid = jni_cache::field(env, player_class, xorstr_("posX"), xorstr_("D"));
-		pos_y_fid = jni_cache::field(env, player_class, xorstr_("posY"), xorstr_("D"));
-		pos_z_fid = jni_cache::field(env, player_class, xorstr_("posZ"), xorstr_("D"));
-	}
-	else if (!BADLION_CLIENT) {
-		pos_x_fid = jni_cache::field(env, player_class, xorstr_("field_70165_t"), xorstr_("D"));
-		pos_y_fid = jni_cache::field(env, player_class, xorstr_("field_70163_u"), xorstr_("D"));
-		pos_z_fid = jni_cache::field(env, player_class, xorstr_("field_70161_v"), xorstr_("D"));
-	}
-	else {
-		pos_x_fid = jni_cache::field(env, player_class, xorstr_("s"), xorstr_("D"));
-		pos_y_fid = jni_cache::field(env, player_class, xorstr_("t"), xorstr_("D"));
-		pos_z_fid = jni_cache::field(env, player_class, xorstr_("u"), xorstr_("D"));
-	}
-
-	welllovely::instance->get_env()->DeleteLocalRef(player_class);
-
-	return sdk::vec3d{
-		welllovely::instance->get_env()->GetDoubleField(player_obj, pos_x_fid),
-		welllovely::instance->get_env()->GetDoubleField(player_obj, pos_y_fid),
-		welllovely::instance->get_env()->GetDoubleField(player_obj, pos_z_fid)
-	};
+	return static_cast<float>(jni::get<int>(env(), player_obj, hurt_time_field));
 }
 
-void c_player::set_yaw(float yaw)
+void c_player::set_hurt_time(int v)
 {
-	auto player_class = welllovely::instance->get_env()->GetObjectClass(player_obj);
-
-	jfieldID yaw_fid;
-	if (CUSTOM_CLIENT) {
-		yaw_fid = welllovely::instance->get_env()->GetFieldID(player_class, xorstr_("rotationYaw"), xorstr_("F"));
-	}
-	else if (!BADLION_CLIENT) {
-		yaw_fid = welllovely::instance->get_env()->GetFieldID(player_class, xorstr_("field_70177_z"), xorstr_("F"));
-	}
-	else {
-		yaw_fid = welllovely::instance->get_env()->GetFieldID(player_class, xorstr_("y"), xorstr_("F"));
-	}
-
-	welllovely::instance->get_env()->DeleteLocalRef(player_class);
-
-	welllovely::instance->get_env()->SetFloatField(player_obj, yaw_fid, yaw);
+	jni::set(env(), player_obj, hurt_time_field, v);
 }
 
-void c_player::add_yaw(float delta)
+float c_player::get_moveforward()
 {
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
+	return jni::get<float>(env(), player_obj, move_forward_field);
+}
 
-	auto yaw_fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("rotationYaw") : BADLION_CLIENT ? xorstr_("y") : xorstr_("field_70177_z"), xorstr_("F"));
-	auto prev_yaw_fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("prevRotationYaw") : BADLION_CLIENT ? xorstr_("A") : xorstr_("field_70126_B"), xorstr_("F"));
+void c_player::set_move_forward(float v)
+{
+	jni::set(env(), player_obj, move_forward_field, v);
+}
 
-	env->DeleteLocalRef(cls);
+float c_player::get_movestrafe()
+{
+	return jni::get<float>(env(), player_obj, move_strafe_field);
+}
 
-	if (!yaw_fid)
-	{
-		env->ExceptionClear();
-		return;
-	}
+void c_player::set_move_strafe(float v)
+{
+	jni::set(env(), player_obj, move_strafe_field, v);
+}
 
-	env->SetFloatField(player_obj, yaw_fid, env->GetFloatField(player_obj, yaw_fid) + delta);
+bool c_player::is_on_ground()
+{
+	return jni::get<bool>(env(), player_obj, on_ground_field);
+}
 
-	if (prev_yaw_fid)
-		env->SetFloatField(player_obj, prev_yaw_fid, env->GetFloatField(player_obj, prev_yaw_fid) + delta);
-	else
-		env->ExceptionClear();
+void c_player::set_on_ground(bool v)
+{
+	jni::set(env(), player_obj, on_ground_field, v);
+}
+
+float c_player::get_fall_distance()
+{
+	return jni::get<float>(env(), player_obj, fall_distance_field);
+}
+
+void c_player::set_fall_distance(float v)
+{
+	jni::set(env(), player_obj, fall_distance_field, v);
 }
 
 float c_player::get_yaw()
 {
-	auto env = welllovely::instance->get_env();
-	auto player_class = env->GetObjectClass(player_obj);
-
-	jfieldID yaw_fid;
-	if (CUSTOM_CLIENT) {
-		yaw_fid = jni_cache::field(env, player_class, xorstr_("rotationYaw"), xorstr_("F"));
-	}
-	else if (!BADLION_CLIENT) {
-		yaw_fid = jni_cache::field(env, player_class, xorstr_("field_70177_z"), xorstr_("F"));
-	}
-	else {
-		yaw_fid = jni_cache::field(env, player_class, xorstr_("y"), xorstr_("F"));
-	}
-
-	env->DeleteLocalRef(player_class);
-
-	return env->GetFloatField(player_obj, yaw_fid);
+	return jni::get<float>(env(), player_obj, yaw_field);
 }
 
-void c_player::set_pitch(float pitch)
+void c_player::set_yaw(float yaw)
 {
-	auto player_class = welllovely::instance->get_env()->GetObjectClass(player_obj);
+	jni::set(env(), player_obj, yaw_field, yaw);
+}
 
-	jfieldID pitch_fid;
-	if (CUSTOM_CLIENT) {
-		pitch_fid = welllovely::instance->get_env()->GetFieldID(player_class, xorstr_("rotationPitch"), xorstr_("F"));
-	}
-	else if (!BADLION_CLIENT) {
-		pitch_fid = welllovely::instance->get_env()->GetFieldID(player_class, xorstr_("field_70125_A"), xorstr_("F"));
-	}
-	else {
-		pitch_fid = welllovely::instance->get_env()->GetFieldID(player_class, xorstr_("z"), xorstr_("F"));
-	}
-
-	welllovely::instance->get_env()->DeleteLocalRef(player_class);
-
-	welllovely::instance->get_env()->SetFloatField(player_obj, pitch_fid, pitch);
+void c_player::add_yaw(float delta)
+{
+	for (const auto& name : { yaw_field, prev_yaw_field })
+		jni::set(env(), player_obj, name, jni::get<float>(env(), player_obj, name) + delta);
 }
 
 float c_player::get_pitch()
 {
-	auto env = welllovely::instance->get_env();
-	auto player_class = env->GetObjectClass(player_obj);
+	return jni::get<float>(env(), player_obj, pitch_field);
+}
 
-	jfieldID pitch_fid;
-	if (CUSTOM_CLIENT) {
-		pitch_fid = jni_cache::field(env, player_class, xorstr_("rotationPitch"), xorstr_("F"));
-	}
-	else if (!BADLION_CLIENT) {
-		pitch_fid = jni_cache::field(env, player_class, xorstr_("field_70125_A"), xorstr_("F"));
-	}
-	else {
-		pitch_fid = jni_cache::field(env, player_class, xorstr_("z"), xorstr_("F"));
-	}
+void c_player::set_pitch(float pitch)
+{
+	jni::set(env(), player_obj, pitch_field, pitch);
+}
 
-	env->DeleteLocalRef(player_class);
+sdk::vec3d c_player::get_motion_vector()
+{
+	return read_vec(player_obj, motion).value_or(sdk::vec3d{});
+}
 
-	return env->GetFloatField(player_obj, pitch_fid);
+void c_player::get_motion_vector(sdk::vec3d vec)
+{
+	jni::set(env(), player_obj, motion.x, vec.x);
+	jni::set(env(), player_obj, motion.y, vec.y);
+	jni::set(env(), player_obj, motion.z, vec.z);
+}
+
+sdk::vec3d c_player::get_position()
+{
+	return read_vec(player_obj, position).value_or(sdk::vec3d{});
+}
+
+sdk::vec3d c_player::get_last_tick_pos()
+{
+	const auto last = read_vec(player_obj, last_tick_position);
+	return last ? *last : get_position();
+}
+
+double c_player::get_distance_to(std::shared_ptr<c_player> other)
+{
+	const auto from = get_position();
+	const auto to = other->get_position();
+	return sdk::util::distance(from.x, from.y, from.z, to.x, to.y, to.z);
+}
+
+std::string c_player::get_name()
+{
+	const auto name = jni::call_object(env(), player_obj, mapped_name{ "getName", "e_", "func_70005_c_" }, "()Ljava/lang/String;");
+	return jni::to_string(env(), name);
+}
+
+void c_player::set_sprinting(bool value)
+{
+	const auto cls = jni::class_of(env(), player_obj);
+	if (const auto id = jni::find_method(env(), cls, mapped_name{ "setSprinting", "d", "func_70031_b" }, "(Z)V"))
+		env()->CallVoidMethod(player_obj, id, static_cast<jboolean>(value));
 }
 
 std::shared_ptr<c_axisalignedbb> c_player::get_bounding_box()
 {
-	auto player_class = welllovely::instance->get_env()->GetObjectClass(player_obj);
-	jfieldID boundingbox_fid;
-
-	boundingbox_fid = CUSTOM_CLIENT ? welllovely::instance->get_env()->GetFieldID(player_class, xorstr_("boundingBox"), xorstr_("Lnet/minecraft/util/AxisAlignedBB;")) : BADLION_CLIENT ? welllovely::instance->get_env()->GetFieldID(player_class, xorstr_("f"), xorstr_("Laug;")) : welllovely::instance->get_env()->GetFieldID(player_class, xorstr_("field_70121_D"), xorstr_("Lnet/minecraft/util/AxisAlignedBB;"));
-
-	welllovely::instance->get_env()->DeleteLocalRef(player_class);
-
-	return std::make_shared<c_axisalignedbb>(welllovely::instance->get_env()->GetObjectField(player_obj, boundingbox_fid));
+	auto box = jni::get_object(env(), player_obj, mapped_name{ "boundingBox", "f", "field_70121_D" },
+		sdk::mapped_class{ "Lnet/minecraft/util/AxisAlignedBB;", "Laug;" });
+	return std::make_shared<c_axisalignedbb>(box.release());
 }
 
 void c_player::set_bounding_box(s_axisalignedbb bb)
 {
-	auto env = welllovely::instance->get_env();
+	const auto env = ::env();
 
 	auto aabb_cls = welllovely::instance->find_class_quiet(
 		!BADLION_CLIENT ? xorstr_("net.minecraft.util.AxisAlignedBB") : xorstr_("aug"));
@@ -370,215 +251,4 @@ void c_player::set_bounding_box(s_axisalignedbb bb)
 	}
 
 	env->DeleteLocalRef(new_bb);
-}
-
-double c_player::get_distance_to(std::shared_ptr<c_player> other)
-{
-	auto pos = get_position();
-	auto entity_pos = other->get_position();
-	return sdk::util::distance(pos.x, pos.y, pos.z, entity_pos.x, entity_pos.y, entity_pos.z);
-}
-
-void c_player::set_sprinting(bool value)
-{
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-
-	auto set_sprint_mid = env->GetMethodID(cls,
-		CUSTOM_CLIENT ? xorstr_("setSprinting") : BADLION_CLIENT ? xorstr_("d") : xorstr_("func_70031_b"), xorstr_("(Z)V"));
-
-	env->DeleteLocalRef(cls);
-
-	if (!set_sprint_mid)
-	{
-		env->ExceptionClear();
-		return;
-	}
-
-	env->CallVoidMethod(player_obj, set_sprint_mid, static_cast<jboolean>(value));
-}
-
-void c_player::set_fall_distance(float v)
-{
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-
-	auto fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("fallDistance") : BADLION_CLIENT ? xorstr_("S") : xorstr_("field_70143_R"), xorstr_("F"));
-
-	env->DeleteLocalRef(cls);
-
-	if (!fid)
-	{
-		env->ExceptionClear();
-		return;
-	}
-
-	env->SetFloatField(player_obj, fid, v);
-}
-
-float c_player::get_fall_distance()
-{
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-	auto fid = env->GetFieldID(cls,
-		CUSTOM_CLIENT ? xorstr_("fallDistance") : BADLION_CLIENT ? xorstr_("S") : xorstr_("field_70143_R"),
-		xorstr_("F"));
-	env->DeleteLocalRef(cls);
-
-	if (!fid)
-	{
-		env->ExceptionClear();
-		return 0.0f;
-	}
-
-	return env->GetFloatField(player_obj, fid);
-}
-
-void c_player::set_hurt_time(int v)
-{
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-
-	auto fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("hurtTime") : BADLION_CLIENT ? xorstr_("au") : xorstr_("field_70737_aN"), xorstr_("I"));
-
-	env->DeleteLocalRef(cls);
-
-	if (!fid)
-	{
-		env->ExceptionClear();
-		return;
-	}
-
-	env->SetIntField(player_obj, fid, v);
-}
-
-void c_player::set_on_ground(bool v)
-{
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-	auto fid = env->GetFieldID(cls,
-		CUSTOM_CLIENT ? xorstr_("onGround") : BADLION_CLIENT ? xorstr_("C") : xorstr_("field_70122_E"),
-		xorstr_("Z"));
-	env->DeleteLocalRef(cls);
-	if (!fid) { env->ExceptionClear(); return; }
-	env->SetBooleanField(player_obj, fid, static_cast<jboolean>(v));
-}
-
-void c_player::set_sneaking(bool v)
-{
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-	auto mid = env->GetMethodID(cls,
-		CUSTOM_CLIENT ? xorstr_("setSneaking") : BADLION_CLIENT ? xorstr_("b") : xorstr_("func_70095_a"),
-		xorstr_("(Z)V"));
-	env->DeleteLocalRef(cls);
-	if (!mid) { env->ExceptionClear(); return; }
-	env->CallVoidMethod(player_obj, mid, static_cast<jboolean>(v));
-}
-
-void c_player::set_move_forward(float v)
-{
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-	auto fid = env->GetFieldID(cls,
-		CUSTOM_CLIENT ? xorstr_("moveForward") : BADLION_CLIENT ? xorstr_("ba") : xorstr_("field_70701_bs"),
-		xorstr_("F"));
-	env->DeleteLocalRef(cls);
-	if (!fid) { env->ExceptionClear(); return; }
-	env->SetFloatField(player_obj, fid, v);
-}
-
-void c_player::set_move_strafe(float v)
-{
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-	auto fid = env->GetFieldID(cls,
-		CUSTOM_CLIENT ? xorstr_("moveStrafing") : BADLION_CLIENT ? xorstr_("aZ") : xorstr_("field_70702_br"),
-		xorstr_("F"));
-	env->DeleteLocalRef(cls);
-	if (!fid) { env->ExceptionClear(); return; }
-	env->SetFloatField(player_obj, fid, v);
-}
-
-void c_player::set_position(sdk::vec3d pos)
-{
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-
-	jfieldID px, py, pz;
-	if (CUSTOM_CLIENT) {
-		px = env->GetFieldID(cls, xorstr_("posX"), xorstr_("D"));
-		py = env->GetFieldID(cls, xorstr_("posY"), xorstr_("D"));
-		pz = env->GetFieldID(cls, xorstr_("posZ"), xorstr_("D"));
-	} else if (!BADLION_CLIENT) {
-		px = env->GetFieldID(cls, xorstr_("field_70165_t"), xorstr_("D"));
-		py = env->GetFieldID(cls, xorstr_("field_70163_u"), xorstr_("D"));
-		pz = env->GetFieldID(cls, xorstr_("field_70161_v"), xorstr_("D"));
-	} else {
-		px = env->GetFieldID(cls, xorstr_("s"), xorstr_("D"));
-		py = env->GetFieldID(cls, xorstr_("t"), xorstr_("D"));
-		pz = env->GetFieldID(cls, xorstr_("u"), xorstr_("D"));
-	}
-	env->DeleteLocalRef(cls);
-
-	if (!px || !py || !pz) { env->ExceptionClear(); return; }
-
-	env->SetDoubleField(player_obj, px, pos.x);
-	env->SetDoubleField(player_obj, py, pos.y);
-	env->SetDoubleField(player_obj, pz, pos.z);
-}
-
-std::string c_player::get_name()
-{
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-
-	auto mid = env->GetMethodID(cls, CUSTOM_CLIENT ? xorstr_("getName") : BADLION_CLIENT ? xorstr_("e_") : xorstr_("func_70005_c_"), xorstr_("()Ljava/lang/String;"));
-
-	env->DeleteLocalRef(cls);
-
-	if (!mid)
-	{
-		env->ExceptionClear();
-		return std::string();
-	}
-
-	auto jname = static_cast<jstring>(env->CallObjectMethod(player_obj, mid));
-	if (!jname)
-	{
-		env->ExceptionClear();
-		return std::string();
-	}
-
-	const char* chars = env->GetStringUTFChars(jname, nullptr);
-	std::string result = chars ? chars : "";
-	if (chars)
-		env->ReleaseStringUTFChars(jname, chars);
-	env->DeleteLocalRef(jname);
-
-	return result;
-}
-
-sdk::vec3d c_player::get_last_tick_pos()
-{
-	auto env = welllovely::instance->get_env();
-	auto cls = env->GetObjectClass(player_obj);
-
-	auto x_fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("lastTickPosX") : BADLION_CLIENT ? xorstr_("P") : xorstr_("field_70142_S"), xorstr_("D"));
-	auto y_fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("lastTickPosY") : BADLION_CLIENT ? xorstr_("Q") : xorstr_("field_70137_T"), xorstr_("D"));
-	auto z_fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("lastTickPosZ") : BADLION_CLIENT ? xorstr_("R") : xorstr_("field_70136_U"), xorstr_("D"));
-
-	env->DeleteLocalRef(cls);
-
-	if (!x_fid || !y_fid || !z_fid)
-	{
-		env->ExceptionClear();
-		return get_position();
-	}
-
-	return sdk::vec3d{
-		env->GetDoubleField(player_obj, x_fid),
-		env->GetDoubleField(player_obj, y_fid),
-		env->GetDoubleField(player_obj, z_fid)
-	};
 }

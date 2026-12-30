@@ -20,12 +20,12 @@ namespace sdk {
 
 		inline float radiants_to_deg(float x)
 		{
-			return x * 180.f / M_PI;
+			return static_cast<float>(x * 180.f / M_PI);
 		}
 
 		inline float deg_to_radiants(float r)
 		{
-			return r * M_PI / 180;
+			return static_cast<float>(r * M_PI / 180);
 		}
 
 		inline std::pair<float, float> get_angles(sdk::vec3d pos, sdk::vec3d pos1)
@@ -35,8 +35,8 @@ namespace sdk {
 			double d_z = pos1.z - pos.z;
 
 			double hypothenuse = sqrt(d_x * d_x + d_z * d_z);
-			float yaw = radiants_to_deg(atan2(d_z, d_x)) - 90.f;
-			float pitch = radiants_to_deg(-atan2(d_y, hypothenuse));
+			float yaw = radiants_to_deg(static_cast<float>(atan2(d_z, d_x))) - 90.f;
+			float pitch = radiants_to_deg(static_cast<float>(-atan2(d_y, hypothenuse)));
 
 			return std::make_pair(yaw, pitch);
 		}

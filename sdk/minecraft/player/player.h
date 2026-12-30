@@ -37,10 +37,8 @@ public:
 	float get_fall_distance();
 	void set_hurt_time(int v);
 	void set_on_ground(bool v);
-	void set_sneaking(bool v);
 	void set_move_forward(float v);
 	void set_move_strafe(float v);
-	void set_position(sdk::vec3d pos);
 	std::string get_name();
 
 	const jobject get_object()

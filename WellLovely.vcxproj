@@ -262,7 +262,6 @@
     <ClInclude Include="main\hooks\veh_hook.h" />
     <ClInclude Include="main\ui.h" />
     <ClInclude Include="main\welllovely_logo.h" />
-    <ClInclude Include="main\lovedays_font.h" />
     <ClInclude Include="main\icons.h" />
     <ClInclude Include="sdk\hook\buffer.h" />
     <ClInclude Include="sdk\hook\hde\hde32.h" />

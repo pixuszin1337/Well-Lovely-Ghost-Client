@@ -34,8 +34,6 @@ namespace sdk {
 		float get_gamma(jobject mc);
 		void  set_gamma(jobject mc, float value);
 
-		void set_sneak_key_pressed(jobject mc, bool value);
-
 		void set_use_key_pressed(jobject mc, bool value);
 
 		bool get_move_input(jobject mc, float& forward, float& strafe);
