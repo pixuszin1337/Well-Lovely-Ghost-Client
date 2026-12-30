@@ -1,55 +1,100 @@
-# WellLovely 2.0
+<p align="center">
+  <img src="welllovely.png" alt="WellLovely" width="200">
+</p>
 
-Ghost client for Minecraft 1.8.9 — C++ DLL injected via JNI/JVMTI.
+<h1 align="center">WellLovely</h1>
+<p align="center">A free, open-source Minecraft 1.8.9/1.7.10 ghost client DLL written in C++.</p>
 
-## Features
+---
 
-**52 modules** across combat, movement, render, and misc categories.
+## Screenshot
 
-### v2.0 Highlights
+<p align="center">
+  <img src="screenshot.png" alt="WellLovely in-game" width="700">
+</p>
 
-- **StreamProof** — Overlay invisible to OBS, Discord, and all capture software (WDA_EXCLUDEFROMCAPTURE)
-- **AutoDestruct** — Erase all traces: configs, Prefetch, registry entries, DLL memory
-- **Per-Server Configs** — Auto-detect server IP and load matching config profiles
-- **JNI Cache** — Centralized field/method ID caching for lower overhead
-- **Target Manager** — Centralized entity iteration with FOV-based selection
-- **Packet System** — C03/C04/C0A/C02 packet builders via addToSendQueue
-- **BackTrack + Reach integration** — Past positions improve BB expansion direction
-- **ClickAssist + AutoClicker integration** — Butterfly/jitter patterns from ClickAssist applied to AutoClicker
+---
+
+## Features (52 modules)
 
 ### Combat
-Reach, Aimbot, AutoClicker, BackTrack, HitSelect, ReachLimiter, ClickAssist, TriggerBot, Velocity, Strafe
+- **Aimbot** — smooth aim assist with configurable FOV and speed
+- **Autoclicker** — left/right CPS randomization
+- **Reach** — extended hit range
+- **Triggerbot** — auto-attack on crosshair target
+- **Criticals** — automatic critical hits
+- **W-Tap** — sprint reset for extra knockback
+- **Velocity** — knockback reduction
+- **NoHitDelay** — remove hit cooldown
+- **KeepSprint** — maintain sprint on hit
+- **SprintReset** — optimized sprint reset timing
+- **AutoWeapon** — auto-switch to best weapon
+- **AutoTool** — auto-switch to best tool for block
 
 ### Movement
-Sprint, NoFall, Speed, Step, FastPlace, Fly, Clutch, BridgeAssist, BlockIn
+- **Sprint** — auto sprint
+- **Strafe** — air control / strafe movement
+- **NoFall** — cancel fall damage
+- **SafeWalk** — prevent walking off edges
+- **Step** — auto step up blocks
+- **NoSlowdown** — remove item use slowdown
+- **InvWalk** — walk while inventory is open
+- **NoJumpDelay** — remove jump cooldown
+- **InstantStop** — instant movement stop
+- **FastAccel** — faster acceleration
+- **NullMove** — cancel movement in air
+- **GameSpeed (Timer)** — game speed modifier
+- **Clutch** — auto-clutch placement
+- **BridgeAssist** — bridging assistance
+- **BlockIn** — auto block-in
 
 ### Render
-ESP, Tracers, Nametags, NickHider, Hitboxes, Fullbright, StreamProof, ItemESP, ChestESP
+- **ESP** — player bounding boxes
+- **Tracers** — lines to players
+- **Nametags** — enhanced nametag rendering
+- **Hitboxes** — player hitbox visualization
+- **Fullbright** — max brightness
+- **NoHurtCam** — remove screen shake on damage
+- **ChestESP** — highlight chests
+- **ItemESP** — highlight dropped items
+- **Trajectories** — projectile path prediction
+- **Indicators** — combat indicators
+- **Pointers** — directional pointers to players
+- **ModOverlay** — mod status overlay
+
+### Player
+- **NickHider** — hide your name
+- **Friends** — friend list system (no attack)
+- **Teams** — team detection (no attack)
+- **AntiBot** — filter out bot entities
+- **AntiDebuff** — auto remove negative effects
+- **AutoSoup** — auto eat soup to heal
+- **AutoPot** — auto throw healing potions
+- **Refill** — auto refill hotbar from inventory
+- **FastPlace** — faster block placement
+- **FastMine** — faster block breaking
+- **NoUseDelay** — remove item use delay
 
 ### Misc
-AutoDestruct, Configs, AutoSoup
+- **Notifications** — on-screen notifications
+- **Configs** — save/load configuration profiles
 
-## Multi-Client Support
+## Supported Clients
 
-Compile-time flags in `sdk/includes.h`:
-- **Lunar Client** — `CUSTOM_CLIENT = true` (MCP names)
-- **Badlion Client** — `BADLION_CLIENT = true` (Notch obfuscated names)
-- **Forge/Vanilla** — both false (SRG names)
+| Client | Mapping |
+|--------|---------|
+| Forge / Vanilla | MCP |
+| Custom Client | SRG |
 
-## Build
 
-**Requirements:** Visual Studio 2026, C++17, x64
+## Building
 
-```
-MSBuild WellLovely.vcxproj /p:Configuration=Release /p:Platform=x64
-```
+- **Visual Studio 2022+** with C++17 support
+- **Platform:** x64 Release
 
-Output: `x64/Release/WellLovely.dll`
 
-## Usage
+## Injection
 
-Inject the DLL into a running Minecraft 1.8.9 process using a manual mapper. Press **INSERT** to toggle the menu. Press **HOME** to unload.
+Use the [WellLovely Loader](https://github.com/pixuszin1337/WellLovely-Loader) to inject the DLL.
 
-## Disclaimer
-
-For educational purposes only. Use at your own risk.
+Toggle the menu in-game with **UP**.
