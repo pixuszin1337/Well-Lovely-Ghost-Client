@@ -282,7 +282,6 @@
     <ClInclude Include="sdk\utils\timer\timer.h" />
     <ClInclude Include="sdk\utils\utils.h" />
     <ClInclude Include="sdk\wrapper\wrapper.h" />
-    <ClInclude Include="sdk\stealth\stealth.h" />
     <ClInclude Include="sdk\input\input_hook.h" />
     <ClInclude Include="sdk\antidebug\antidebug.h" />
     <ClInclude Include="sdk\antidump\antidump.h" />
@@ -290,7 +289,6 @@
     <ClInclude Include="sdk\integrity\integrity.h" />
     <ClInclude Include="sdk\syscall\syscall.h" />
     <ClInclude Include="sdk\api\api.h" />
-    <ClInclude Include="sdk\obfuscation\obfuscation.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
