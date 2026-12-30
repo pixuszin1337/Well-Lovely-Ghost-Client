@@ -1,7 +1,6 @@
 #include "welllovely.h"
 #include "class_dump.h"
 #include "hooks/veh_hook.h"
-#include "hooks/overlay_window.h"
 
 #include "../sdk/minecraft/jvmti_util.h"
 #include "../sdk/minecraft/minecraft.h"
@@ -69,7 +68,6 @@
 #include "cheats/impl/headers/hitselect.h"
 #include "cheats/impl/headers/reachlimiter.h"
 #include "cheats/impl/headers/clickassist.h"
-#include "cheats/impl/headers/streamproof.h"
 #include "cheats/impl/headers/autodestruct.h"
 #include "../sdk/minecraft/packet/packet.h"
 
@@ -135,7 +133,6 @@ void welllovely::c_welllovely::run()
 	manager->add<c_velocity>();
 	manager->add<c_hitboxes>();
 	manager->add<c_fullbright>();
-	manager->add<c_streamproof>();
 	manager->add<c_nofall>();
 	manager->add<c_triggerbot>();
 	manager->add<c_fastplace>();
@@ -244,8 +241,6 @@ void welllovely::c_welllovely::dispose()
 		}
 
 		std::this_thread::sleep_for(std::chrono::milliseconds(250));
-
-		overlay::destroy();
 
 		ImGui_ImplOpenGL2_Shutdown();
 		if (hooks::gl_context && hooks::gl_context->m_glrenderctx)

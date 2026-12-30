@@ -1,5 +1,4 @@
 #include "../headers/autodestruct.h"
-#include "../../../hooks/overlay_window.h"
 #include "../../../welllovely.h"
 
 #include <filesystem>
@@ -119,7 +118,6 @@ void c_autodestruct::on_tick(std::shared_ptr<c_context> ctx)
 	delete_prefetch();
 	clean_registry();
 
-	overlay::g_streamproof.store(false, std::memory_order_relaxed);
 	welllovely::instance->b_running = false;
 
 	enabled = false;

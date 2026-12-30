@@ -1,6 +1,5 @@
 #include "../welllovely.h"
 #include "veh_hook.h"
-#include "overlay_window.h"
 #include "game_input.h"
 
 #include "../cheats/module_manager.h"
@@ -94,12 +93,7 @@ int __stdcall welllovely::hooks::swap_buffers_hk(HDC hdc) {
 		return call_original_swap(hdc);
 
 	if (cur_window != welllovely::hooks::mc_hwnd)
-	{
 		setup_overlay(cur_window, hdc);
-
-		if (overlay::g_streamproof.load(std::memory_order_relaxed) && overlay::is_active())
-			overlay::destroy();
-	}
 
 	if (!gl_context || !gl_context->m_glrenderctx)
 		return call_original_swap(hdc);
@@ -111,34 +105,9 @@ int __stdcall welllovely::hooks::swap_buffers_hk(HDC hdc) {
 	if (!wglMakeCurrent(hdc, gl_context->m_glrenderctx))
 		return call_original_swap(hdc);
 
-	bool sp_on = overlay::g_streamproof.load(std::memory_order_relaxed);
-
-	if (sp_on && !overlay::is_active())
-	{
-		if (!overlay::create(cur_window, gl_context->m_glrenderctx))
-			sp_on = false;
-	}
-	else if (!sp_on && overlay::is_active())
-	{
-		overlay::destroy();
-	}
-
-	if (sp_on && overlay::is_active())
-	{
-		overlay::sync_position();
-		overlay::set_interactive(welllovely::instance->b_open);
-	}
-
 	const bool menu_open = welllovely::instance->b_open;
 	if (CUSTOM_CLIENT)
 		game_input::sync_with_menu(menu_open);
-
-	if (sp_on && overlay::is_active())
-	{
-		wglMakeCurrent(overlay::get_hdc(), overlay::get_glrc());
-		glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
-		glClear(GL_COLOR_BUFFER_BIT);
-	}
 
 	ImGuiIO& io = ImGui::GetIO();
 	io.MouseDrawCursor = menu_open && !CUSTOM_CLIENT;
@@ -161,15 +130,7 @@ int __stdcall welllovely::hooks::swap_buffers_hk(HDC hdc) {
 	ImGui::Render();
 	ImGui_ImplOpenGL2_RenderDrawData(ImGui::GetDrawData());
 
-	if (sp_on && overlay::is_active())
-	{
-		SwapBuffers(overlay::get_hdc());
-		wglMakeCurrent(hdc, game_ctx);
-	}
-	else
-	{
-		wglMakeCurrent(hdc, game_ctx);
-	}
+	wglMakeCurrent(hdc, game_ctx);
 
 	return call_original_swap(hdc);
 }

@@ -157,7 +157,6 @@
     <ClCompile Include="main\cheats\impl\src\hitboxes.cpp" />
     <ClCompile Include="main\cheats\impl\src\velocity.cpp" />
     <ClCompile Include="main\cheats\impl\src\fullbright.cpp" />
-    <ClCompile Include="main\cheats\impl\src\streamproof.cpp" />
     <ClCompile Include="main\cheats\impl\src\autodestruct.cpp" />
     <ClCompile Include="sdk\minecraft\jni_cache.cpp" />
     <ClCompile Include="sdk\minecraft\target\target_manager.cpp" />
@@ -187,7 +186,6 @@
     <ClCompile Include="main\menu.cpp" />
     <ClCompile Include="main\hooks\game_input.cpp" />
     <ClCompile Include="main\hooks\swap_buffers.cpp" />
-    <ClCompile Include="main\hooks\overlay_window.cpp" />
     <ClCompile Include="main\hooks\wndproc.cpp" />
     <ClCompile Include="main\hooks\veh_hook.cpp" />
     <ClCompile Include="sdk\hook\buffer.c" />
