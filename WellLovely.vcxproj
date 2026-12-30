@@ -232,6 +232,7 @@
     <ClInclude Include="main\cheats\impl\headers\aimbot.h" />
     <ClInclude Include="main\cheats\impl\headers\autoclicker.h" />
     <ClInclude Include="main\cheats\impl\headers\esp.h" />
+    <ClInclude Include="main\cheats\impl\headers\nickhider.h" />
     <ClInclude Include="main\cheats\impl\headers\tracers.h" />
     <ClInclude Include="main\cheats\impl\headers\nametags.h" />
     <ClInclude Include="main\cheats\impl\headers\hitboxes.h" />
