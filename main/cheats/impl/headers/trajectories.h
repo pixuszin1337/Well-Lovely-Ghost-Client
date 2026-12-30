@@ -8,8 +8,8 @@
 
 class c_trajectories : public c_module {
 	sdk::c_render m_render;
-	bool m_always_show_bow = false;
-	bool m_landing_box = true;
+	setting<bool> m_always_show_bow{ settings, "tr_bow", "Always show bow", false };
+	setting<bool> m_landing_box{ settings, "tr_box", "Landing box", true };
 
 	jfieldID m_inv_fid = nullptr;
 	jfieldID m_main_fid = nullptr;
@@ -315,23 +315,5 @@ public:
 		}
 
 		env->DeleteLocalRef(mc);
-	}
-
-	void on_render() override
-	{
-		ui::toggle(xorstr_("Always show bow"), &m_always_show_bow);
-		ui::toggle(xorstr_("Landing box"), &m_landing_box);
-	}
-
-	void save_config(config_data& d) override
-	{
-		d.set_int(xorstr_("tr_bow"), m_always_show_bow);
-		d.set_int(xorstr_("tr_box"), m_landing_box);
-	}
-
-	void load_config(const config_data& d) override
-	{
-		m_always_show_bow = d.get_int(xorstr_("tr_bow"), 0);
-		m_landing_box = d.get_int(xorstr_("tr_box"), 1);
 	}
 };

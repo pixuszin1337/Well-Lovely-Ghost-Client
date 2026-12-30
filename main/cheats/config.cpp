@@ -50,6 +50,7 @@ namespace {
 
         for (const auto& m : modules::instance->get()) {
             config_data data;
+            m->settings.save(data);
             m->save_config(data);
 
             auto& section = doc[m->name];
@@ -76,6 +77,7 @@ namespace {
 
             data.values().erase("enabled");
             data.values().erase("keybind");
+            m->settings.load(data);
             m->load_config(data);
         }
 

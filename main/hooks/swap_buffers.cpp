@@ -3,6 +3,7 @@
 #include "overlay_window.h"
 
 #include "../cheats/module_manager.h"
+#include "../cheats/settings_menu.h"
 #include "../cheats/config.h"
 #include "../cheats/impl/headers/notifications.h"
 
@@ -558,6 +559,7 @@ int __stdcall welllovely::hooks::swap_buffers_hk(HDC hdc) {
 								ImGui::SetTooltip(xorstr_("Clique e aperte uma tecla (Esc = remover)"));
 						}
 
+						draw_settings(*m, *modules::instance);
 						m->on_render();
 
 						ImGui::PopItemWidth();

@@ -15,7 +15,7 @@ class c_notifications : public c_module {
 
 	static inline std::vector<notification> m_queue;
 
-	float m_duration = 2.0f;
+	setting<float> m_duration{ settings, "notif_duration", "Duration", 2.0f, { 1.0f, 5.0f }, "%.1fs" };
 
 public:
 	c_notifications() : c_module(xorstr_("Notifications"), e_category::utils) { enabled = true; }
@@ -27,10 +27,11 @@ public:
 
 	void on_draw(ImDrawList* draw) override
 	{
+		const float duration = m_duration;
 		auto now = std::chrono::steady_clock::now();
 
 		m_queue.erase(std::remove_if(m_queue.begin(), m_queue.end(), [&](const notification& n) {
-			return std::chrono::duration<float>(now - n.time).count() > m_duration;
+			return std::chrono::duration<float>(now - n.time).count() > duration;
 		}), m_queue.end());
 
 		if (m_queue.empty())
@@ -49,8 +50,8 @@ public:
 			float fade_out = 0.4f;
 			if (age < fade_in)
 				alpha = age / fade_in;
-			else if (age > m_duration - fade_out)
-				alpha = (m_duration - age) / fade_out;
+			else if (age > duration - fade_out)
+				alpha = (duration - age) / fade_out;
 			if (alpha < 0.0f) alpha = 0.0f;
 			if (alpha > 1.0f) alpha = 1.0f;
 
@@ -84,20 +85,5 @@ public:
 
 			y -= box_h + 4.0f;
 		}
-	}
-
-	void on_render() override
-	{
-		ui::slider_float(xorstr_("Duration"), &m_duration, 1.0f, 5.0f, xorstr_("%.1fs"));
-	}
-
-	void save_config(config_data& d) override
-	{
-		d.set_float(xorstr_("notif_duration"), m_duration);
-	}
-
-	void load_config(const config_data& d) override
-	{
-		m_duration = d.get_float(xorstr_("notif_duration"), 2.0f);
 	}
 };

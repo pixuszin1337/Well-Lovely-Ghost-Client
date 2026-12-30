@@ -20,3 +20,4 @@ endfunction()
 
 add_unit_test(config_tests ../main/cheats/ini.cpp)
 add_unit_test(command_queue_tests)
+add_unit_test(setting_tests ../main/cheats/ini.cpp)

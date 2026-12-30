@@ -216,6 +216,8 @@
     <ClInclude Include="main\cheats\ini.h" />
     <ClInclude Include="main\cheats\module.h" />
     <ClInclude Include="main\cheats\module_manager.h" />
+    <ClInclude Include="main\cheats\setting.h" />
+    <ClInclude Include="main\cheats\settings_menu.h" />
     <ClInclude Include="main\cheats\impl\headers\aimbot.h" />
     <ClInclude Include="main\cheats\impl\headers\autoclicker.h" />
     <ClInclude Include="main\cheats\impl\headers\esp.h" />

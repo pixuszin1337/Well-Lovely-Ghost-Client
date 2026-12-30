@@ -2,6 +2,7 @@
 
 #include "cheat.h"
 #include "config.h"
+#include "setting.h"
 #include "../ui.h"
 
 #include <atomic>
@@ -30,6 +31,7 @@ public:
 	bool        was_enabled = false;
 	std::atomic<int>  keybind{ 0 };
 	bool        show_toggle = true;
+	setting_list settings;
 
 	c_module(std::string n, e_category c, int key = 0)
 		: name(std::move(n)), category(c), keybind(key) {}
