@@ -218,6 +218,9 @@
     <ClInclude Include="main\cheats\module_manager.h" />
     <ClInclude Include="main\cheats\setting.h" />
     <ClInclude Include="main\cheats\settings_menu.h" />
+    <ClInclude Include="main\cheats\impl\headers\box_esp.h" />
+    <ClInclude Include="sdk\minecraft\jni_ref.h" />
+    <ClInclude Include="sdk\minecraft\mappings.h" />
     <ClInclude Include="main\cheats\impl\headers\aimbot.h" />
     <ClInclude Include="main\cheats\impl\headers\autoclicker.h" />
     <ClInclude Include="main\cheats\impl\headers\esp.h" />
