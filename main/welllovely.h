@@ -10,6 +10,10 @@ namespace welllovely {
 
 		jmethodID findclass_md;
 		jobject classloader_obj;
+
+		void use_class_loader_of(const char* signature, const char* missing_message);
+		bool use_forge_class_loader();
+
 	public:
 		bool b_running;
 

@@ -2,6 +2,7 @@
 #include "module_manager.h"
 #include "visuals_config.h"
 #include "../../sdk/includes.h"
+#include "../../sdk/utils/paths.h"
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -17,14 +18,8 @@ namespace {
         return h;
     }
 
-    fs::path get_root() {
-        char appdata[MAX_PATH]{};
-        if (GetEnvironmentVariableA("APPDATA", appdata, MAX_PATH) == 0) return {};
-        return fs::path(appdata) / "WellLovely";
-    }
-
     fs::path get_dir(const std::string& server_ip) {
-        auto dir = get_root();
+        auto dir = paths::data_dir();
         if (dir.empty()) return {};
         dir /= "configs";
 
@@ -152,14 +147,14 @@ std::vector<std::string> config::list(const std::string& server_ip) {
 }
 
 void config::save_last(const std::string& name) {
-    const auto root = get_root();
+    const auto root = paths::data_dir();
     if (root.empty()) return;
     std::ofstream file(root / "last_config.txt");
     if (file) file << name;
 }
 
 bool config::load_last() {
-    const auto root = get_root();
+    const auto root = paths::data_dir();
     if (root.empty()) return false;
     std::ifstream file(root / "last_config.txt");
     std::string name;
