@@ -7,10 +7,6 @@
 #include <vector>
 #include <array>
 
-/// Item ESP — caixinhas douradas nos itens dropados no chão.
-/// Escaneia world.loadedEntityList filtrando EntityItem, cacheia posições a
-/// cada 300ms (itens se movem mais que baús) e desenha via project_box.
-
 class c_itemesp : public c_module {
 	sdk::c_render m_render;
 
@@ -170,7 +166,6 @@ private:
 
 		for (auto& c : m_cache)
 		{
-			/// item caído: ~0.25 de largura/altura, posição do entity é o centro
 			auto box = sdk::project_box(view, sdk::vec3d{ c[0], c[1] - 0.125, c[2] }, 0.25, 0.25);
 
 			if (box.box_valid)

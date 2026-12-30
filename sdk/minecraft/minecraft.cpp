@@ -42,7 +42,6 @@ jobject sdk::c_minecraft::get_minecraft()
 	res = welllovely::instance->get_env()->GetStaticObjectField(cls, ave);
 
 	welllovely::instance->get_env()->DeleteLocalRef(cls);
-	
 
 	return res;
 }
@@ -55,9 +54,6 @@ jobject sdk::c_minecraft::get_player(jobject mc) {
 		auto env = welllovely::instance->get_env();
 		auto cls = welllovely::instance->find_class(xorstr_("net.minecraft.client.Minecraft"));
 
-		/// thePlayer: o NOME é igual (field_71439_g), mas o TIPO muda por versão:
-		/// 1.7.10 = EntityClientPlayerMP, 1.8.9 = EntityPlayerSP. O descriptor precisa de pick(),
-		/// senão GetFieldID lança NoSuchFieldError -> exceção pendente -> CRASH (era isso no 1.8.9).
 		auto player_fid = env->GetFieldID(cls, CUSTOM_CLIENT ? xorstr_("thePlayer") : xorstr_("field_71439_g"),
 			sdk::pick(xorstr_("Lnet/minecraft/client/entity/EntityClientPlayerMP;"),
 			          xorstr_("Lnet/minecraft/client/entity/EntityPlayerSP;")));
@@ -210,7 +206,6 @@ float sdk::c_minecraft::get_partial_ticks(jobject mc)
 
 	auto env = welllovely::instance->get_env();
 
-	/// Minecraft.timer (objeto Timer). SRG: field_71428_T. Se falhar, fallback 1.0.
 	auto mc_cls = env->GetObjectClass(mc);
 	auto timer_fid = env->GetFieldID(mc_cls, CUSTOM_CLIENT ? xorstr_("timer") : BADLION_CLIENT ? xorstr_("Y") : xorstr_("field_71428_T"),
 		!BADLION_CLIENT ? xorstr_("Lnet/minecraft/util/Timer;") : xorstr_("Lavl;"));
@@ -226,7 +221,6 @@ float sdk::c_minecraft::get_partial_ticks(jobject mc)
 	if (!timer)
 		return 1.0f;
 
-	/// Timer.renderPartialTicks (float). SRG: field_74281_c.
 	auto timer_cls = env->GetObjectClass(timer);
 	auto partial_fid = env->GetFieldID(timer_cls, CUSTOM_CLIENT ? xorstr_("renderPartialTicks") : BADLION_CLIENT ? xorstr_("c") : xorstr_("field_74281_c"), xorstr_("F"));
 	env->DeleteLocalRef(timer_cls);
@@ -241,7 +235,6 @@ float sdk::c_minecraft::get_partial_ticks(jobject mc)
 	return partial;
 }
 
-/// Pega a GameSettings do Minecraft (helper interno). Retorna null se falhar.
 static jobject get_game_settings(JNIEnv* env, jobject mc)
 {
 	auto mc_cls = env->GetObjectClass(mc);
@@ -310,7 +303,6 @@ bool sdk::c_minecraft::is_looking_at_block(jobject mc)
 
 	auto env = welllovely::instance->get_env();
 
-	/// Minecraft.objectMouseOver (o que o crosshair está mirando)
 	auto mc_cls = env->GetObjectClass(mc);
 	auto mop_fid = env->GetFieldID(mc_cls,
 		CUSTOM_CLIENT ? xorstr_("objectMouseOver") : BADLION_CLIENT ? xorstr_("s") : xorstr_("field_71476_x"),
@@ -324,9 +316,8 @@ bool sdk::c_minecraft::is_looking_at_block(jobject mc)
 
 	auto mop = env->GetObjectField(mc, mop_fid);
 	if (!mop)
-		return false; /// mirando no ar
+		return false;
 
-	/// MovingObjectPosition.typeOfHit (enum MISS/BLOCK/ENTITY)
 	auto mop_cls = env->GetObjectClass(mop);
 	auto type_fid = env->GetFieldID(mop_cls,
 		CUSTOM_CLIENT ? xorstr_("typeOfHit") : BADLION_CLIENT ? xorstr_("a") : xorstr_("field_72313_a"),
@@ -344,8 +335,6 @@ bool sdk::c_minecraft::is_looking_at_block(jobject mc)
 	if (!type_obj)
 		return false;
 
-	/// enum.ordinal() é estável nas duas versões: MISS=0, BLOCK=1, ENTITY=2.
-	/// ("ordinal" é método do java.lang.Enum, não é ofuscado.)
 	auto enum_cls = env->GetObjectClass(type_obj);
 	auto ordinal_mid = env->GetMethodID(enum_cls, xorstr_("ordinal"), xorstr_("()I"));
 	env->DeleteLocalRef(enum_cls);
@@ -426,12 +415,7 @@ void sdk::c_minecraft::set_sneak_key_pressed(jobject mc, bool value)
 	env->DeleteLocalRef(kb);
 }
 
-/// ---- get_move_input: estado WASD em tempo real ----
-/// Mesmo esquema do set_sneak_key_pressed: cacheia os FieldIDs das 4 keybinds
-/// (keyBindForward/Back/Left/Right em GameSettings) + o campo pressed do KeyBinding.
-/// Nomes Notch (Badlion) não mapeados: retorna false e o caller cai pro fallback.
-
-static jfieldID s_move_fids[4] = { nullptr, nullptr, nullptr, nullptr }; // W, S, A, D
+static jfieldID s_move_fids[4] = { nullptr, nullptr, nullptr, nullptr };
 static jfieldID s_move_pressed_fid = nullptr;
 static bool     s_move_resolved = false;
 
@@ -463,8 +447,6 @@ bool sdk::c_minecraft::get_move_input(jobject mc, float& forward, float& strafe)
 
 		auto gs_cls = env->GetObjectClass(gs);
 
-		/// keybinds de movimento (SRG 1.8.9). Notch não mapeado — null deixa falhar e usa fallback.
-		/// (xorstr_ gera temporário decriptado: precisa ser usado aqui mesmo, sem guardar ponteiro.)
 		if (!BADLION_CLIENT)
 		{
 			s_move_fids[0] = env->GetFieldID(gs_cls, CUSTOM_CLIENT ? xorstr_("keyBindForward") : xorstr_("field_74351_w"), kb_sig);
@@ -521,15 +503,10 @@ bool sdk::c_minecraft::get_move_input(jobject mc, float& forward, float& strafe)
 
 	if (!ok) return false;
 
-	/// Convenção do vanilla (MovementInputFromOptions): W=+1/S=-1 em forward,
-	/// A=+1/D=-1 em strafe.
 	forward = (pressed[0] ? 1.0f : 0.0f) - (pressed[1] ? 1.0f : 0.0f);
 	strafe  = (pressed[2] ? 1.0f : 0.0f) - (pressed[3] ? 1.0f : 0.0f);
 	return true;
 }
-
-/// ---- keyBindUseItem.pressed (AutoSoup) ----
-/// Mesmo esquema do set_sneak_key_pressed, com statics próprios.
 
 static jfieldID s_use_fid       = nullptr;
 static jfieldID s_use_pressed_fid = nullptr;
@@ -595,13 +572,6 @@ void sdk::c_minecraft::set_use_key_pressed(jobject mc, bool value)
 	env->DeleteLocalRef(kb);
 }
 
-/// ---- right click sintético (AutoSoup) ----
-/// O "usar item" do MC só INICIA com o evento de clique do botão direito
-/// (rightClickMouse no runTick); o pressed da tecla apenas MANTÉM o uso.
-/// Custom client: PostMessage do WM_RBUTTONDOWN SEM o UP — o UP desligaria o
-/// keyBindUseItem.pressed forçado e cancelaria o uso no tick seguinte.
-/// No Forge: chama Minecraft.rightClickMouse() direto (não gera evento de tecla).
-
 void sdk::c_minecraft::right_click_mouse(jobject mc)
 {
 	if (!mc)
@@ -655,14 +625,7 @@ void sdk::c_minecraft::right_click_release(jobject mc)
 			PostMessageA(hwnd, WM_RBUTTONUP, 0, lp);
 		}
 	}
-
-	/// No Forge o pressed é controlado pelo set_use_key_pressed — nada a fazer.
 }
-
-/// ---- windowClick (Refill / AutoPot / InvManager) ----
-/// PlayerControllerMP.windowClick(windowId, slot, mouseButton, mode, player).
-/// windowId 0 = inventário do player. O descriptor do campo playerController
-/// precisa ser PlayerControllerMP (classe concreta exata — ver lição do FastMine).
 
 void sdk::c_minecraft::window_click(jobject mc, int slot, int mouse_btn, int mode)
 {
@@ -673,9 +636,6 @@ void sdk::c_minecraft::window_click(jobject mc, int slot, int mouse_btn, int mod
 	if (!env)
 		return;
 
-	/// Server só aceita cliques na janela 0 com o inventário "aberto" server-side
-	/// (serverOpenInventory do FDP). Mandamos antes de cada clique — clicks são
-	/// throttled (200ms+), então não vira spam.
 	send_open_inventory_packet(mc);
 
 	auto player = get_player(mc);
@@ -730,13 +690,6 @@ void sdk::c_minecraft::window_click(jobject mc, int slot, int mouse_btn, int mod
 	env->DeleteLocalRef(pc);
 	env->DeleteLocalRef(player);
 }
-
-/// ---- C16PacketClientStatus(OPEN_INVENTORY_ACHIEVEMENT) ----
-/// O "serverOpenInventory" do FDP: sem esse packet o server NÃO aceita cliques na
-/// janela 0 (é o que a tecla E manda antes de abrir o inventário no vanilla).
-/// Construímos o packet na mão via JNI: enum state + ctor + sendQueue.addToSendQueue.
-/// Notch não mapeado (guards) — no Badlion fica no-op. Enum constants PRESERVAM o
-/// nome no MCP; em Forge/SRG podem estar renomeadas (se falhar, dumpar).
 
 void sdk::c_minecraft::send_open_inventory_packet(jobject mc)
 {
@@ -813,7 +766,6 @@ void sdk::c_minecraft::send_open_inventory_packet(jobject mc)
 		return;
 	}
 
-	/// EntityPlayerSP.sendQueue (NetHandlerPlayClient) → addToSendQueue(Packet)
 	auto p_cls = env->GetObjectClass(player);
 	auto sq_fid = env->GetFieldID(p_cls,
 		CUSTOM_CLIENT ? xorstr_("sendQueue") : BADLION_CLIENT ? xorstr_("g") : xorstr_("field_71174_a"),

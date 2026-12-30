@@ -95,7 +95,6 @@ bool config::save(const std::string& name, const std::string& server_ip) {
     const auto path = get_file(name, server_ip);
     if (path.empty()) return false;
 
-    /// Grava ao lado e renomeia: se a escrita falhar, a config anterior continua intacta.
     auto temp = path;
     temp += ".tmp";
 

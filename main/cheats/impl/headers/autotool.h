@@ -4,16 +4,6 @@
 #include "../../module.h"
 #include "../../../../sdk/input/input_hook.h"
 
-/// Auto Tool (FDP: AutoTool.kt) — segurando o botão de minerar em cima de um
-/// bloco, troca pra ferramenta da hotbar com maior velocidade NELE.
-///
-/// O FDP intercepta o ClickBlockEvent (mixin); externamente nós pollamos:
-/// com LMB físico pressionado + mira em bloco, lê o blockstate do objectMouseOver
-/// e ranqueia a hotbar por ItemStack.getStrVsBlock(state) — o próprio método
-/// que o vanilla usa pra decidir a velocidade de quebra. Se a melhor for melhor
-/// que a do item atual, troca o currentItem. Ao soltar o botão, volta pro slot
-/// original (SwitchBack).
-
 class c_autotool : public c_module {
 	bool m_switch_back = true;
 	int m_return_slot = -1;
@@ -46,7 +36,6 @@ public:
 
 		bool digging = input_hook::is_lmb_down();
 
-		/// Soltou o botão — devolve o slot original (SwitchBack).
 		if (!digging)
 		{
 			if (m_was_digging && m_switch_back && m_return_slot >= 0)
@@ -64,7 +53,6 @@ public:
 		}
 		m_was_digging = true;
 
-		/// Re-avalia a cada 100ms (minerar blocos diferentes em sequência).
 		auto now = std::chrono::steady_clock::now();
 		if (now - m_last_check < std::chrono::milliseconds(100))
 			return;
@@ -115,8 +103,6 @@ public:
 
 		if (!m_methods_dead && (!m_getitem_mid || !m_strvs_mid || !m_getblock_mid))
 		{
-			/// 1.8.9: getStrVsBlock recebe BLOCK (a overload com IBlockState é 1.9+).
-			/// Então precisamos também do IBlockState.getBlock().
 			auto stack_cls = welllovely::instance->find_class_quiet(
 				!BADLION_CLIENT ? xorstr_("net.minecraft.item.ItemStack") : xorstr_("add"));
 			auto state_cls = welllovely::instance->find_class_quiet(
@@ -139,7 +125,6 @@ public:
 
 			if (state_cls)
 			{
-				/// IBlockState.getBlock() — SRG func_177230_c.
 				m_getblock_mid = env->GetMethodID(state_cls,
 					CUSTOM_CLIENT ? xorstr_("getBlock") : BADLION_CLIENT ? xorstr_("d") : xorstr_("func_177230_c"),
 					!BADLION_CLIENT ? xorstr_("()Lnet/minecraft/block/Block;") : xorstr_("()Lafj;"));
@@ -162,7 +147,6 @@ public:
 			return;
 		}
 
-		/// Bloco na mira: objectMouseOver -> getBlockPos() -> world.getBlockState(pos)
 		auto mop = env->GetObjectField(ctx->minecraft, m_mop_fid);
 		if (!mop) { env->DeleteLocalRef(inv); return; }
 
@@ -194,11 +178,9 @@ public:
 		auto state = env->CallObjectMethod(world_obj, m_getstate_mid, pos);
 		if (env->ExceptionCheck() || !state) { env->ExceptionClear(); env->DeleteLocalRef(pos); env->DeleteLocalRef(mop); env->DeleteLocalRef(inv); return; }
 
-		/// state.getBlock() — getStrVsBlock do 1.8.9 recebe Block, não IBlockState.
 		auto block = env->CallObjectMethod(state, m_getblock_mid);
 		if (env->ExceptionCheck() || !block) { env->ExceptionClear(); env->DeleteLocalRef(state); env->DeleteLocalRef(pos); env->DeleteLocalRef(mop); env->DeleteLocalRef(inv); return; }
 
-		/// Escaneia a hotbar pela maior velocidade nesse bloco.
 		auto arr = reinterpret_cast<jobjectArray>(env->GetObjectField(inv, m_main_fid));
 		if (arr)
 		{
@@ -231,7 +213,6 @@ public:
 				}
 			}
 
-			/// Só troca se a melhor for estritamente melhor que a atual.
 			if (best_slot >= 0 && best_slot != (int)cur)
 			{
 				auto cur_stack = env->GetObjectArrayElement(arr, cur);

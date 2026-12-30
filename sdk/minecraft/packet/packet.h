@@ -3,7 +3,6 @@
 #include <jni.h>
 
 namespace packet {
-
 	void init(JNIEnv* env);
 
 	void send(JNIEnv* env, jobject player, jobject pkt);

@@ -5,18 +5,6 @@
 #include "../../../../sdk/utils/wl_log.h"
 #include <chrono>
 
-/// Auto Soup (FDP: AutoSoup.kt) — com sopa da hotbar quando a vida cai abaixo
-/// do threshold. Versão externa:
-///   1. detecta vida baixa e acha sopa na hotbar (Item.getIdFromItem == 282,
-///      mushroom stew — único do 1.8.9);
-///   2. lembra o slot atual, troca pro slot da sopa;
-///   3. segura keyBindUseItem.pressed (o jogo mantém o "usar item" enquanto a
-///      tecla está pressionada — mesmo truque do SafeWalk com keyBindSneak);
-///   4. solta quando a vida sobe, quando a sopa do slot é consumida ou por
-///      timeout, e devolve o slot original.
-/// O refill do inventário pro hotbar do FDP precisa de windowClick — fica pra
-/// quando construirmos a infra de inventário (Auto Pot/Refill).
-
 class c_autosoup : public c_module {
 	float m_health = 12.0f;
 	bool m_drop_bowl = true;
@@ -26,7 +14,7 @@ class c_autosoup : public c_module {
 	jfieldID m_cur_fid = nullptr;
 	jmethodID m_getitem_mid = nullptr;
 	jmethodID m_getid_mid = nullptr;
-	jclass m_item_class = nullptr; /// global ref — CallStatic*Method exige a classe EXATA de onde o jmethodID veio
+	jclass m_item_class = nullptr;
 	bool m_resolved = false;
 
 	bool m_eating = false;
@@ -36,7 +24,6 @@ class c_autosoup : public c_module {
 
 	std::chrono::steady_clock::time_point m_last_check{};
 
-	/// Soltar o "usar" + devolver o slot. Chamado no fim da sopa e no on_disable.
 	void finish(std::shared_ptr<c_context> ctx)
 	{
 		if (!ctx->minecraft)
@@ -44,7 +31,6 @@ class c_autosoup : public c_module {
 
 		auto env = welllovely::instance->get_env();
 
-		/// Só solta a tecla se o player NÃO está fisicamente com o direito segurado.
 		bool user_rmb = (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
 		if (!user_rmb)
 		{
@@ -59,10 +45,6 @@ class c_autosoup : public c_module {
 			{
 				jint cur = env->GetIntField(inv, m_cur_fid);
 
-				/// Tigela sobrou no slot da sopa? Joga fora (windowClick mode 4,
-				/// mouse 1 = drop da STACK inteira). No container da janela 0 o
-				/// hotbar ocupa slots 36-44 (índice do array + 36... array i -> 36+i).
-				/// Isso também LIBERA o slot pro Refill repor a sopa (stew não empilha).
 				if (m_drop_bowl && cur == (jint)m_soup_slot && m_main_fid && m_getitem_mid && m_getid_mid && m_item_class)
 				{
 					auto screen = sdk::instance->get_current_screen(ctx->minecraft);
@@ -91,7 +73,7 @@ class c_autosoup : public c_module {
 								env->DeleteLocalRef(stack);
 
 								wl::log("SOUP: fim, item no slot id=%d", id);
-								if (id == 281) /// bowl
+								if (id == 281)
 								{
 									wl::log("SOUP: dropando tigela (cont slot %d)", 36 + m_soup_slot);
 									sdk::instance->window_click(ctx->minecraft, 36 + m_soup_slot, 1, 4);
@@ -187,10 +169,6 @@ public:
 					!BADLION_CLIENT ? xorstr_("net.minecraft.item.Item") : xorstr_("afp"));
 				if (item_cls)
 				{
-					/// Item.getIdFromItem(Item) — static, SRG func_150891_b.
-					/// ATENÇÃO: o CallStaticIntMethod abaixo TEM que usar ESSA classe —
-					/// passar a classe do item concreto (ex.: ItemSoup) com um jmethodID
-					/// da classe Item é erro FATAL do JNI (crash, não exceção).
 					m_getid_mid = env->GetStaticMethodID(item_cls,
 						CUSTOM_CLIENT ? xorstr_("getIdFromItem") : BADLION_CLIENT ? xorstr_("b") : xorstr_("func_150891_b"),
 						xorstr_("(Lnet/minecraft/item/Item;)I"));
@@ -209,7 +187,6 @@ public:
 				}
 			}
 
-			/// Procura sopa (id 282) na hotbar.
 			auto arr = reinterpret_cast<jobjectArray>(env->GetObjectField(inv, m_main_fid));
 			if (!arr) { env->DeleteLocalRef(inv); return; }
 
@@ -261,9 +238,6 @@ public:
 
 			env->DeleteLocalRef(inv);
 
-			/// Ordem importa: primeiro o pressed (o jogo cancela o uso no primeiro
-			/// tick com a tecla solta), depois o clique que DISPARA o usar item.
-			/// (o pressed sozinho não dispara — o gatilho é o evento do botão)
 			sdk::instance->set_use_key_pressed(ctx->minecraft, true);
 			sdk::instance->right_click_mouse(ctx->minecraft);
 			wl::log("SOUP: comecando slot=%d (return=%d)", soup_slot, m_return_slot);
@@ -272,9 +246,6 @@ public:
 			return;
 		}
 
-		/// ---- comendo: checa as condições de soltar ----
-		/// Renova o pressed a cada iteração — qualquer evento de UP zera o flag, e
-		/// o jogo interrompe o "usando item" no primeiro tick em que a tecla parece solta.
 		sdk::instance->set_use_key_pressed(ctx->minecraft, true);
 
 		bool done = false;
@@ -295,7 +266,6 @@ public:
 
 				if (cur != (jint)m_soup_slot)
 				{
-					/// player trocou de slot manualmente — não briga com ele.
 					done = true;
 				}
 				else
@@ -325,7 +295,6 @@ public:
 							env->ExceptionClear();
 						}
 
-						/// sopa sumiu do slot = consumida
 						if (!still_soup)
 							done = true;
 

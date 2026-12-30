@@ -11,7 +11,6 @@ namespace sdk {
 }
 
 namespace target_manager {
-
 	void update(std::shared_ptr<c_context> ctx);
 
 	const std::vector<std::shared_ptr<c_player>>& get_targets();

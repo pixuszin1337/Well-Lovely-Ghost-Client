@@ -1,5 +1,4 @@
 #pragma once
-// LoveDays font (embutida) — 44888 bytes
 static const unsigned int lovedays_ttf_len = 44888;
 static const unsigned char lovedays_ttf[] = {
 0,1,0,0,0,15,0,128,0,3,0,112,68,83,73,71,0,0,0,1,0,0,118,128,0,0,0,8,71,68,69,70,

@@ -2,7 +2,6 @@
 #include "../includes.h"
 
 namespace {
-
     void zero_section(uint8_t* base, PIMAGE_SECTION_HEADER section) {
         DWORD old;
         if (VirtualProtect(base + section->VirtualAddress,
@@ -54,7 +53,6 @@ namespace {
 
         VirtualProtect(&opt.DataDirectory, sizeof(opt.DataDirectory), old, &old);
     }
-
 }
 
 void antidump::apply(HINSTANCE dll_base) {

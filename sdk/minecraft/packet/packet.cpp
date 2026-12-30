@@ -121,7 +121,6 @@ jobject packet::build_c02_use_entity(JNIEnv* env, int entity_id, int action)
 	if (eid_fid)
 		env->SetIntField(pkt, eid_fid, entity_id);
 
-	// action field is C02PacketUseEntity$Action enum — resolve and set
 	auto action_enum_cls = welllovely::instance->find_class_quiet(
 		!BADLION_CLIENT ? xorstr_("net.minecraft.network.play.client.C02PacketUseEntity$Action") : xorstr_("ge$a"));
 	if (action_enum_cls)

@@ -3,24 +3,11 @@
 #include "impl.h"
 #include "../../module.h"
 
-/// Teams (FDP: Teams.kt, check "ScoreboardTeam") — detecta se um player é do
-/// MESMO time que você pelo scoreboard do servidor (o check mais confiável —
-/// servers de verdade montam times pra arena/PvP).
-///
-/// Os outros checks do FDP (cor do nome via displayName/getFormattedText e cor
-/// de armadura de couro via ItemArmor.getColor) ficam de fora por enquanto:
-/// cadeia de JNI pesada (IChatComponent + formatação) pra ganho pequeno.
-///
-/// Uso: c_teams::is_teammate(player) — integrado no ESP/Tracers (cor azul),
-/// TriggerBot/AimAssist (não ataca).
-
 class c_teams : public c_module {
 	static inline c_teams* s_instance = nullptr;
 
 	static jmethodID get_team_mid(JNIEnv* env, jobject entity)
 	{
-		/// EntityLivingBase.getTeam() — SRG func_152124_bt. Cache por chamada é
-		/// barato (GetMethodID é lookup em hash); manter simples.
 		auto cls = env->GetObjectClass(entity);
 		auto mid = env->GetMethodID(cls,
 			CUSTOM_CLIENT ? xorstr_("getTeam") : BADLION_CLIENT ? xorstr_("bw") : xorstr_("func_152124_bt"),
@@ -39,7 +26,6 @@ public:
 		s_instance = this;
 	}
 
-	/// true se `target` está no mesmo time que o player local (via scoreboard).
 	static bool is_teammate(jobject target)
 	{
 		if (!s_instance || !s_instance->enabled || !target || !target)
@@ -73,7 +59,6 @@ public:
 
 			if (my_team && tgt_team)
 			{
-				/// Team.isSameTeam(Team) — SRG func_96665_a.
 				auto team_cls = env->GetObjectClass(my_team);
 				auto same_mid = env->GetMethodID(team_cls,
 					CUSTOM_CLIENT ? xorstr_("isSameTeam") : BADLION_CLIENT ? xorstr_("a") : xorstr_("func_96665_a"),

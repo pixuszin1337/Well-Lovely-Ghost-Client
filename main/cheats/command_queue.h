@@ -5,7 +5,6 @@
 #include <utility>
 #include <vector>
 
-/// Qualquer thread enfileira; só a thread dona do estado executa.
 class command_queue {
 public:
     using command = std::function<void()>;
@@ -15,7 +14,6 @@ public:
         m_pending.push_back(std::move(cmd));
     }
 
-    /// Executa fora do lock: um comando pode chamar post() sem deadlock (roda no próximo drain).
     void drain() {
         std::vector<command> batch;
         {

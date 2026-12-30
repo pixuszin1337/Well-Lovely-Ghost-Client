@@ -1,9 +1,9 @@
 #include "render.h"
 
 #include "../../main/welllovely.h"
-#include "../minecraft/minecraft.h" /// sdk::instance (pegar o RenderManager no 1.8.9)
+#include "../minecraft/minecraft.h"
 
-#include <cstring> /// memcpy
+#include <cstring>
 
 #ifdef _DEBUG
 #include <cstdio>
@@ -60,9 +60,6 @@ void sdk::debug_dump_fields(const char* class_name)
 }
 #endif
 
-/// Projeta a AABB de uma entidade (pés interpolados + largura/altura) para a tela.
-/// Toda a matemática frágil (subtrair render_pos + world_to_screen dos 8 cantos) mora AQUI,
-/// num lugar só — ESP/Tracers/NameTags só chamam e usam o campo que interessa.
 sdk::s_box2d sdk::project_box(const s_view& view, const sdk::vec3d& feet, double width, double height)
 {
 	s_box2d b{};
@@ -70,9 +67,8 @@ sdk::s_box2d sdk::project_box(const s_view& view, const sdk::vec3d& feet, double
 	b.feet_valid = false;
 	b.head_valid = false;
 
-	const double hw = width * 0.5; /// meia-largura (a AABB é centrada no eixo dos pés)
+	const double hw = width * 0.5;
 
-	/// 8 cantos da caixa: base nos pés (feet.y), topo em feet.y + height
 	const double corners[8][3] = {
 		{ feet.x - hw, feet.y,          feet.z - hw }, { feet.x - hw, feet.y,          feet.z + hw },
 		{ feet.x + hw, feet.y,          feet.z - hw }, { feet.x + hw, feet.y,          feet.z + hw },
@@ -106,13 +102,11 @@ sdk::s_box2d sdk::project_box(const s_view& view, const sdk::vec3d& feet, double
 		b.min_x = minx; b.min_y = miny; b.max_x = maxx; b.max_y = maxy;
 	}
 
-	/// Âncora dos pés (centro da base) — pros Tracers.
 	{
 		sdk::vec3d rel{ feet.x - view.render_pos.x, feet.y - view.render_pos.y, feet.z - view.render_pos.z };
 		b.feet_valid = sdk::util::world_to_screen(rel, view.modelview, view.projection, view.viewport, b.feet_x, b.feet_y);
 	}
 
-	/// Âncora da cabeça (centro do topo) — pros NameTags.
 	{
 		sdk::vec3d rel{ feet.x - view.render_pos.x, feet.y + height - view.render_pos.y, feet.z - view.render_pos.z };
 		b.head_valid = sdk::util::world_to_screen(rel, view.modelview, view.projection, view.viewport, b.head_x, b.head_y);
@@ -121,9 +115,6 @@ sdk::s_box2d sdk::project_box(const s_view& view, const sdk::vec3d& feet, double
 	return b;
 }
 
-/// Lê as matrizes de câmera do jogo via JNI. Os campos SRG usados aqui são o ponto
-/// MAIS frágil do ESP — se algo estiver errado, capture() devolve valid=false (sem crash)
-/// e a solução é dumpar os nomes certos via JVMTI.
 sdk::s_view sdk::c_render::capture()
 {
 	s_view v{};
@@ -131,7 +122,6 @@ sdk::s_view sdk::c_render::capture()
 
 	auto env = welllovely::instance->get_env();
 
-	/// ---------- ActiveRenderInfo (modelview / projection / viewport) ----------
 	auto ari_cls = welllovely::instance->find_class_quiet(
 		BADLION_CLIENT ? xorstr_("auz") : xorstr_("net.minecraft.client.renderer.ActiveRenderInfo"));
 	if (!ari_cls)
@@ -148,19 +138,17 @@ sdk::s_view sdk::c_render::capture()
 		env->DeleteLocalRef(ari_cls);
 		return v;
 	}
-	v.stage = 2; /// achou os field IDs (modelview/projection/viewport)
+	v.stage = 2;
 
 	auto mv_buf = env->GetStaticObjectField(ari_cls, mv_fid);
 	auto pr_buf = env->GetStaticObjectField(ari_cls, pr_fid);
 	auto vp_buf = env->GetStaticObjectField(ari_cls, vp_fid);
 	env->DeleteLocalRef(ari_cls);
 
-	/// buffers nulos = o mundo ainda não foi renderizado nesta sessão
 	if (!mv_buf || !pr_buf || !vp_buf)
 		return v;
-	v.stage = 3; /// os buffers (FloatBuffer/IntBuffer) não são nulos
+	v.stage = 3;
 
-	/// São direct buffers (alocados nativos): pegamos o ponteiro cru dos dados.
 	auto mv = static_cast<float*>(env->GetDirectBufferAddress(mv_buf));
 	auto pr = static_cast<float*>(env->GetDirectBufferAddress(pr_buf));
 	auto vp = static_cast<int*>(env->GetDirectBufferAddress(vp_buf));
@@ -178,11 +166,8 @@ sdk::s_view sdk::c_render::capture()
 
 	if (!mv || !pr || !vp)
 		return v;
-	v.stage = 4; /// conseguiu o ponteiro dos direct buffers e copiou as matrizes
+	v.stage = 4;
 
-	/// ---------- RenderManager.renderPos (offset da câmera) ----------
-	/// Forge 1.8.9: renderPos eh de INSTANCIA (pega via Minecraft.field_175616_W).
-	/// Forge 1.7.10 e Vanilla 1.8.9: renderPos eh STATIC — lemos direto da classe.
 	if (sdk::version == e_version::v1_8_9 && !BADLION_CLIENT)
 	{
 		auto mc = sdk::instance->get_minecraft();
@@ -227,7 +212,6 @@ sdk::s_view sdk::c_render::capture()
 		return v;
 	}
 
-	/// 1.7.10 (Forge) e Vanilla 1.8.9: renderPos sao STATIC.
 	auto rm_cls = welllovely::instance->find_class_quiet(
 		BADLION_CLIENT ? xorstr_("bhc") : xorstr_("net.minecraft.client.renderer.entity.RenderManager"));
 	if (!rm_cls)

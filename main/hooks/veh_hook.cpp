@@ -2,7 +2,6 @@
 #include <TlHelp32.h>
 
 namespace veh {
-
 bool in_original = false;
 void* target_addr = nullptr;
 
@@ -113,5 +112,4 @@ void remove()
 	g_hook_fn = nullptr;
 	in_original = false;
 }
-
-} // namespace veh
+}

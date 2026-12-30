@@ -5,7 +5,6 @@ static HINSTANCE g_dll_base = nullptr;
 static PVOID g_crash_handler = nullptr;
 
 namespace {
-
 	void crash_write(HANDLE h, const char* buf, int len)
 	{
 		DWORD written;
@@ -173,7 +172,6 @@ int __stdcall DllMain(
     unsigned long     fdwReason,
     void* lpvReserved
 )   {
-
     if (fdwReason != DLL_PROCESS_ATTACH)
         return false;
 
@@ -185,7 +183,6 @@ int __stdcall DllMain(
 }
 
 void start_welllovely_thread() {
-
     g_crash_handler = AddVectoredExceptionHandler(0, crash_handler);
 
     std::this_thread::sleep_for(std::chrono::seconds(5));

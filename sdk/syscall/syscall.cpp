@@ -2,7 +2,6 @@
 #include "../includes.h"
 
 namespace {
-
     using fn_generic = LONG(*)(void*, void*, void*, void*);
 
     fn_generic g_NtQueryInformationProcess = nullptr;
@@ -49,7 +48,6 @@ namespace {
         VirtualProtect(mem, 64, PAGE_EXECUTE_READ, &old);
         return reinterpret_cast<fn_generic>(mem);
     }
-
 }
 
 void syscall::init() {

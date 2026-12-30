@@ -6,7 +6,6 @@
 #include <cstdint>
 
 namespace jni_cache {
-
 	void init(JNIEnv* env);
 
 	jfieldID field(JNIEnv* env, jclass cls, const char* name, const char* sig);

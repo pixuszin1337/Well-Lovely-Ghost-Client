@@ -8,11 +8,6 @@
 #include "../../../../sdk/render/render.h"
 #include <cmath>
 
-/// Pointers — setas na borda da tela apontando pros players que estão FORA da
-/// tela (atrás de você, do lado). Calcula o ângulo horizontal do alvo em relação
-/// ao yaw da câmera e coloca a seta num anel elíptico em volta do centro.
-/// 0° = topo (na frente), 90° = direita, 180° = baixo (atrás).
-
 class c_pointers : public c_module {
 	sdk::c_render m_render;
 
@@ -65,7 +60,6 @@ public:
 			if (hp <= 0)
 				continue;
 
-			/// bots não ganham seta
 			if (c_antibot::is_bot(player.get()))
 				continue;
 
@@ -79,7 +73,6 @@ public:
 
 			sdk::vec3d rel{ ip.x - cam.x, ip.y - cam.y, ip.z - cam.z };
 
-			/// Na tela? O ESP já cuida de quem está visível.
 			float sx, sy;
 			if (sdk::util::world_to_screen(rel, view.modelview, view.projection, view.viewport, sx, sy))
 			{
@@ -87,8 +80,6 @@ public:
 					continue;
 			}
 
-			/// Ângulo horizontal do alvo em relação à direção da câmera.
-			/// MC: yaw=0 aponta pro +Z; forward = (-sin, cos); right = (-cos, -sin).
 			const float fyaw = yaw * 3.14159265358979f / 180.0f;
 			const float fwd_x = -std::sin(fyaw), fwd_z = std::cos(fyaw);
 			const float rgt_x = -std::cos(fyaw), rgt_z = -std::sin(fyaw);
@@ -97,14 +88,12 @@ public:
 			const float d_fwd = (float)rel.x * fwd_x + (float)rel.z * fwd_z;
 			const float theta = std::atan2(d_right, d_fwd);
 
-			/// Direção na tela: 0 = pra cima, positivo = sentido horário (direita).
 			const float dir_x = std::sin(theta);
 			const float dir_y = -std::cos(theta);
 
 			const float px = cx + dir_x * rx;
 			const float py = cy + dir_y * ry;
 
-			/// Cor: perto = rosa forte, longe = esmaece pro azul.
 			const float dist = std::sqrt((float)(rel.x * rel.x + rel.y * rel.y + rel.z * rel.z));
 			float t = dist / 48.0f;
 			if (t > 1.0f) t = 1.0f;
@@ -126,7 +115,6 @@ public:
 				col = IM_COL32(r, g, b, 255);
 			}
 
-			/// Seta: ponta pra fora, base atrás.
 			const float perp_x = -dir_y, perp_y = dir_x;
 			const ImVec2 tip(px + dir_x * 10.0f, py + dir_y * 10.0f);
 			const ImVec2 b1(px - dir_x * 4.0f + perp_x * 5.0f, py - dir_y * 4.0f + perp_y * 5.0f);

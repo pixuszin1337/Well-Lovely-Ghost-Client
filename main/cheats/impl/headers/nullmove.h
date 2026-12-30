@@ -3,10 +3,6 @@
 #include "impl.h"
 #include "../../module.h"
 
-/// Null Move — zera o input de movimento quando nenhuma tecla WASD está
-/// pressionada. (O Instant Stop zera o MOTION; este zera o INPUT — juntos,
-/// o estado do player fica impecavelmente parado.)
-
 class c_nullmove : public c_module {
 public:
 	c_nullmove() : c_module(xorstr_("Null Move"), e_category::movement) {}

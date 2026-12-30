@@ -4,18 +4,6 @@
 #include "../../module.h"
 #include <chrono>
 
-/// Auto Pot (FDP: AutoPot.kt, mode "Normal") — joga splash de cura em si mesmo
-/// quando a vida cai abaixo do threshold.
-///
-/// Máquina de estados (uma splash por ciclo):
-///   IDLE  -> vida baixa + splash de cura na hotbar? troca pro slot,
-///            salva o pitch, aponta pro chao (pitch 85)
-///   AIM   -> ~120ms depois (2 ticks: o C03 de rotação chega antes do throw):
-///            right_click_mouse() (joga a splash) + release do botão sintético
-///   THROW -> ~120ms depois: restaura pitch e slot
-/// Metadatas splash de cura 1.8.9 (lista do FDP): 16389/16421 (Healing I/II) e
-/// 16385/16449/16417 (Regen I/Ext/II).
-
 class c_autopot : public c_module {
 	enum class e_state { idle, aim, thrown };
 
@@ -173,7 +161,6 @@ public:
 				}
 			}
 
-			/// splash de cura na hotbar (373 + metadata splash-heal)
 			auto arr = reinterpret_cast<jobjectArray>(env->GetObjectField(inv, m_main_fid));
 			if (!arr) { env->DeleteLocalRef(inv); return; }
 
@@ -231,7 +218,6 @@ public:
 
 			env->DeleteLocalRef(inv);
 
-			/// Aponta pro chão pra acertar a splash em si mesmo.
 			m_saved_pitch = ctx->local->get_pitch();
 			ctx->local->set_pitch(85.0f);
 
@@ -253,7 +239,7 @@ public:
 			if (now - m_phase < std::chrono::milliseconds(120))
 				break;
 
-			abort(ctx); /// restaura pitch, slot e solta o botão sintético
+			abort(ctx);
 			break;
 		}
 	}

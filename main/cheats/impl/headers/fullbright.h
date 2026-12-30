@@ -11,6 +11,6 @@ public:
 	void on_disable(std::shared_ptr<c_context> ctx) override;
 
 private:
-	float m_original = 1.0f; /// gamma original, salvo no 1º enable
+	float m_original = 1.0f;
 	bool  m_saved = false;
 };

@@ -4,7 +4,6 @@
 #include <type_traits>
 
 namespace obf {
-
     template<uint32_t Seed>
     struct prng {
         static constexpr uint32_t value = Seed * 0x41C64E6D + 0x3039;
@@ -43,7 +42,6 @@ namespace obf {
             return result;
         }
     };
-
 }
 
 #define OBF_INT(val) (obf::constant<int, (val), __LINE__ * 0x9E3779B9 + 0xDEAD>::get())

@@ -10,7 +10,6 @@ namespace {
     }
 
     bool is_valid_key(const std::string& key) {
-        /// "[a=b]" seria relido como cabeçalho de seção, por isso '[' inicial é proibido.
         return is_single_line(key)
             && key.find('=') == std::string::npos
             && (key.empty() || key.front() != '[');

@@ -2,7 +2,6 @@
 
 #include "../cheats/module_manager.h"
 
-/// Traduz as mensagens do Windows pro estado de input do ImGui (baseado no exemplo do DirectX).
 LRESULT imgui_wndproc(HWND, UINT msg, WPARAM wParam, LPARAM lParam)
 {
 	if (!ImGui::GetCurrentContext())
@@ -79,15 +78,10 @@ LRESULT imgui_wndproc(HWND, UINT msg, WPARAM wParam, LPARAM lParam)
 
 LRESULT __stdcall welllovely::hooks::wndproc_hk(HWND hwnd, UINT usermsg, WPARAM wparam, LPARAM lparam)
 {
-	/// Guard: se a instância ou o WndProc original sumiram, usa o handler padrão do Windows
-	/// pra não crashar com null dereference durante teardown ou estado inconsistente.
 	if (!welllovely::instance || !hooks::original_wndproc || !welllovely::instance->b_running
 		|| !ImGui::GetCurrentContext())
 		return DefWindowProcA(hwnd, usermsg, wparam, lparam);
 
-	/// Descobre qual "tecla" foi pressionada nesta mensagem (0 = nenhuma).
-	/// Teclado: WM_KEYDOWN, com detecção de borda pelo bit 30 do lParam (ignora auto-repeat).
-	/// Mouse:   WM_XBUTTONDOWN -> botões laterais M4/M5, que NÃO chegam como WM_KEYDOWN.
 	int pressed_vk = 0;
 
 	if (WM_KEYDOWN == usermsg && !(lparam & (1 << 30)))
@@ -97,8 +91,6 @@ LRESULT __stdcall welllovely::hooks::wndproc_hk(HWND hwnd, UINT usermsg, WPARAM 
 
 	if (pressed_vk)
 	{
-		/// Captura de rebind tem PRIORIDADE e funciona até com o menu aberto:
-		/// pega a próxima tecla/botão, grava no módulo e consome o evento.
 		if (modules::instance && modules::instance->is_binding())
 		{
 			modules::instance->feed_key(pressed_vk);
@@ -107,7 +99,6 @@ LRESULT __stdcall welllovely::hooks::wndproc_hk(HWND hwnd, UINT usermsg, WPARAM 
 
 		if (pressed_vk == VK_UP)
 			welllovely::instance->b_open = !welllovely::instance->b_open;
-		/// Keybinds dos módulos — só com o menu fechado (pra não conflitar com digitação no menu)
 		else if (!welllovely::instance->b_open && modules::instance)
 			modules::instance->feed_key(pressed_vk);
 	}

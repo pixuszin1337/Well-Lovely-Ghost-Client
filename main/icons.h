@@ -1,5 +1,4 @@
 #pragma once
-// Icones das categorias — 22x22 RGBA (branco + alpha; tint no draw)
 static const int icon_w = 22;
 static const int icon_h = 22;
 static const unsigned char icon_combat[] = {

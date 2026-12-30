@@ -9,15 +9,7 @@
 #include <chrono>
 #include <iomanip>
 
-/// Log de debug em arquivo (Release-friendly, sem console):
-/// %APPDATA%\WellLovely\wl_debug.log
-/// Feito pra diagnosticar módulos silenciosos (guards com ExceptionClear engolem
-/// tudo). Chamar nos pontos de decisão; usar log_throttled nos caminhos de 1kHz.
-
 namespace wl {
-
-	/// Em RELEASE não escreve NADA — log em disco vaza nomes de detecções e do
-	/// fluxo interno (manual de graça pro cracker). Debug: #undef NDEBUG.
 	inline void log(const char* fmt, ...)
 	{
 #ifndef NDEBUG
@@ -52,7 +44,6 @@ namespace wl {
 #endif
 	}
 
-	/// Versão com rate-limit (mesma tag = no máximo 1 linha / `ms`).
 	inline void log_throttled(const char* tag, int ms, const char* fmt, ...)
 	{
 #ifndef NDEBUG
@@ -80,5 +71,4 @@ namespace wl {
 		(void)tag; (void)ms; (void)fmt;
 #endif
 	}
-
 }

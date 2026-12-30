@@ -10,7 +10,6 @@ class c_configs : public c_module {
 	char m_name_buf[64] = {};
 	std::atomic<bool> m_server_profile{ false };
 
-	/// Escrita pelo tick, lida pelo menu.
 	std::mutex m_server_mutex;
 	std::string m_current_server;
 

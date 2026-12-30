@@ -8,13 +8,6 @@
 #include <chrono>
 #include <cmath>
 
-/// Block In (FDP: BlockIn.kt, adaptado) — cerca o alvo de combate com blocos.
-/// A versao do FDP usa rotacoes forjadas + packets de place; externamente
-/// fazemos "look-place": mira na FACE do bloco vizinho solido (via
-/// set_yaw/set_pitch), espera 2 ticks e dispara o rightClickMouse (o jogo
-/// faz o raytrace/place sozinho), proximo candidato.
-/// Candidatos: 4 lados do pe do alvo (+ anel da cabeca com Cover Head).
-
 class c_blockin : public c_module {
 	enum class e_state { scanning, aiming, placing };
 
@@ -101,7 +94,6 @@ public:
 		auto player = ctx->local->get_object();
 		auto now = std::chrono::steady_clock::now();
 
-		/// resolve fids (padrao da casa)
 		if (!m_resolved)
 		{
 			m_resolved = true;
@@ -172,7 +164,6 @@ public:
 				break;
 			}
 
-			/// alvo: player valido mais proximo dentro do range
 			std::shared_ptr<c_player> target = nullptr;
 			double best = (double)m_max_distance;
 
@@ -207,7 +198,6 @@ public:
 			auto eye = local->get_position();
 			eye.y += 1.62;
 
-			/// candidatos: 4 lados do pe (+ cabeca)
 			const int dx[4] = { 1, -1, 0, 0 };
 			const int dz[4] = { 0, 0, 1, -1 };
 
@@ -227,7 +217,6 @@ public:
 					if (!ctx->world->is_air_block(cx, cy, cz))
 						continue;
 
-					/// suporte: bloco solido "atras" do candidato na direcao olho->candidato
 					double vx = (cx + 0.5) - eye.x;
 					double vz = (cz + 0.5) - eye.z;
 					double len = std::sqrt(vx * vx + vz * vz);
@@ -239,7 +228,6 @@ public:
 					if (ctx->world->is_air_block(cx + sx, cy, cz + sz))
 						continue;
 
-					/// ponto na face entre candidato e suporte
 					aim = { cx + 0.5 + sx * 0.5, cy + 0.5, cz + 0.5 + sz * 0.5 };
 					found = true;
 				}

@@ -7,7 +7,6 @@
 #pragma comment(lib, "dwmapi.lib")
 
 namespace overlay {
-
 	bool create(HWND game_hwnd, HGLRC game_glrc);
 	void destroy();
 

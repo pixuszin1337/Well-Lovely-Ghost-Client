@@ -4,18 +4,6 @@
 #include "../../module.h"
 #include "../../../../sdk/input/input_hook.h"
 
-/// Auto Weapon (FDP: AutoWeapon) — ao clicar pra atacar uma entidade, troca
-/// pro slot da hotbar com a melhor arma.
-///
-/// Timing externo: o DLL vê o clique físico ~1ms depois dele acontecer, mas o
-/// jogo só PROCESSA o clique no tick seguinte (drain do mouse) — então trocar
-/// o currentItem na hora do clique faz o ataque sair já com a arma nova. O FDP
-/// precisa cancelar e re-enviar o packet de ataque; aqui a troca chega antes.
-///
-/// Dano: o FDP lê attributes completos (com sharpness) — JNI pesado. Aqui lê o
-/// campo damageVsEntity do Item (espadas/ferramentas), que cobre o ranking de
-/// tiers. Item sem o campo (bloco, comida...) retorna 0 e é ignorado.
-
 class c_autoweapon : public c_module {
 	bool m_was_clicking = false;
 
@@ -29,8 +17,6 @@ class c_autoweapon : public c_module {
 	{
 		auto cls = env->GetObjectClass(item);
 
-		/// ItemSword/ItemTool.damageVsEntity (SRG field_77827_a); fallback
-		/// attackDamage (variações de mapeamento). Item sem nenhum = não-arma.
 		auto fid = env->GetFieldID(cls,
 			CUSTOM_CLIENT ? xorstr_("damageVsEntity") : BADLION_CLIENT ? xorstr_("c") : xorstr_("field_77827_a"),
 			xorstr_("F"));
@@ -62,7 +48,6 @@ public:
 		if (!pressed_now)
 			return;
 
-		/// Só troca se tem entidade sob a mira (ataque, não quebra de bloco).
 		auto target = sdk::instance->get_entity_over(ctx->minecraft);
 		if (!target)
 			return;
@@ -125,7 +110,6 @@ public:
 		auto arr = reinterpret_cast<jobjectArray>(env->GetObjectField(inv, m_main_fid));
 		if (!arr) { env->DeleteLocalRef(inv); return; }
 
-		/// Hotbar = slots 0..8 do mainInventory.
 		jsize len = env->GetArrayLength(arr);
 		if (len > 9) len = 9;
 

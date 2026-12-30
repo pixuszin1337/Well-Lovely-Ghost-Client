@@ -63,7 +63,6 @@ public:
 };
 
 namespace config {
-    /// O nome vira nome de arquivo: sem separadores de pasta nem caracteres proibidos no Windows.
     inline bool is_valid_name(const std::string& name) {
         if (name.empty()) return false;
         for (const char c : name)
@@ -71,7 +70,6 @@ namespace config {
         return true;
     }
 
-    /// server_ip vazio = perfil global.
     bool save(const std::string& name, const std::string& server_ip = "");
     bool load(const std::string& name, const std::string& server_ip = "");
     bool remove(const std::string& name, const std::string& server_ip = "");

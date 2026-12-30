@@ -74,10 +74,8 @@
 #include "cheats/impl/headers/autodestruct.h"
 #include "../sdk/minecraft/packet/packet.h"
 
-
 jvmtiEnv* jvmti_env;
 
-/// Anexa na JVM.
 bool welllovely::c_welllovely::attach()
 {
 	auto jvm_dll = wrapper::get_module_handle(xorstr_("jvm.dll"));
@@ -144,7 +142,6 @@ void welllovely::c_welllovely::run()
 
 	auto manager = std::make_unique<modules::c_manager>();
 
-	/// Registra todos os módulos (a ordem define a ordem dentro da aba/categoria).
 	manager->add<c_reach>();
 	manager->add<c_aimbot>();
 	manager->add<c_autoclicker>();
@@ -204,7 +201,6 @@ void welllovely::c_welllovely::run()
 	manager->add<c_autodestruct>();
 	manager->add<c_configs>();
 
-	/// O hook de render já está ativo: publica só depois que a lista está completa.
 	modules::instance = std::move(manager);
 
 	config::load_last();
@@ -251,7 +247,6 @@ void welllovely::c_welllovely::run()
 	}
 }
 
-/// Chamado quando é hora de desmontar tudo.
 void welllovely::c_welllovely::dispose()
 {
 	input_hook::stop();
@@ -720,7 +715,6 @@ void welllovely::c_welllovely::get_launchwrapper()
 		return;
 	}
 
-	/// Tenta Forge (LaunchClassLoader). Se não existir, é Vanilla.
 	jclass launchwrapper_cls = get_env()->FindClass(xorstr_("net/minecraft/launchwrapper/LaunchClassLoader"));
 	if (get_env()->ExceptionCheck())
 	{
@@ -730,7 +724,6 @@ void welllovely::c_welllovely::get_launchwrapper()
 
 	if (launchwrapper_cls)
 	{
-		/// Forge — caminho original.
 		jclass launch_cls = get_env()->FindClass(xorstr_("net/minecraft/launchwrapper/Launch"));
 		if (!launch_cls)
 		{
@@ -748,8 +741,6 @@ void welllovely::c_welllovely::get_launchwrapper()
 		return;
 	}
 
-	/// Sem LaunchClassLoader e sem custom client → Vanilla MC.
-	/// Usa JVMTI pra achar a classe Minecraft pelo nome Notch e pegar o ClassLoader dela.
 	BADLION_CLIENT = true;
 	wrapper::dbg_log(xorstr_("Vanilla MC detected — using Notch mappings"));
 
@@ -823,6 +814,5 @@ void welllovely::c_welllovely::hook()
 		MH_EnableHook(MH_ALL_HOOKS);
 	}
 }
-
 
 std::unique_ptr<welllovely::c_welllovely> welllovely::instance;

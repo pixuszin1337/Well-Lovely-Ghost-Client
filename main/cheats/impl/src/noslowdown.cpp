@@ -56,9 +56,6 @@ void c_noslowdown::on_tick(std::shared_ptr<c_context> ctx)
 	float move_speed = ctx->local->get_ai_move_speed();
 	if (move_speed < 0.0f) move_speed = 0.1f;
 
-	/// Se nós (ou o KeepSprint) setamos sprinting no fim da iteração anterior, o
-	/// getAIMoveSpeed volta inflado por 1.3 — recupera a base dividindo (a poção
-	/// de Speed entra ANTES do multiplicador de sprint, então ela sobrevive aqui).
 	if (ctx->local->is_sprinting())
 		move_speed /= 1.3f;
 
@@ -92,11 +89,6 @@ void c_noslowdown::on_tick(std::shared_ptr<c_context> ctx)
 	double full_dx = (full_str * cy - full_fwd * sy) * ff;
 	double full_dz = (full_fwd * cy + full_str * sy) * ff;
 
-	/// O jogo soma a aceleração no motion, move o player pela soma, e SÓ DEPOIS
-	/// aplica o drag. Deslocamento do tick = motion + aceleração. Para o tick
-	/// deslocar como sprint cheio: motion_escrito + a_slowed == a_full, logo
-	/// delta = a_full - a_slowed — SEM multiplicar por drag (com "* drag" a
-	/// compensação perde ~45% e o player fica lento — já foi bug assim).
 	motion.x += full_dx - slowed_dx;
 	motion.z += full_dz - slowed_dz;
 

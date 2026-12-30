@@ -4,7 +4,6 @@
 #include <Psapi.h>
 
 namespace api {
-
     constexpr uint32_t ct_hash(const char* s) {
         uint32_t h = 0x811c9dc5;
         for (; *s; ++s) {
@@ -56,5 +55,4 @@ namespace api {
     extern DWORD(WINAPI* pK32GetProcessImageFileNameW)(HANDLE, LPWSTR, DWORD);
     extern HANDLE(WINAPI* pGetCurrentProcess)();
     extern DWORD(WINAPI* pGetCurrentProcessId)();
-
 }

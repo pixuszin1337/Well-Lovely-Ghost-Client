@@ -1,9 +1,6 @@
 #include "../headers/nametags.h"
 #include "../headers/friends.h"
 
-/// Mesmo esqueleto do ESP. Para cada player, projeta a cabeça e desenha o nome centralizado
-/// logo acima dela (branco com sombra preta). O nome vem por JNI (get_name) — igual o ESP já
-/// faz JNI aqui (get_health etc), a get_env() é ciente da thread de render.
 void c_nametags::on_draw(ImDrawList* draw)
 {
 	auto env = welllovely::instance->get_env();
@@ -51,12 +48,10 @@ void c_nametags::on_draw(ImDrawList* draw)
 			if (name.empty())
 				continue;
 
-			/// centraliza o texto na horizontal e sobe um tiquinho acima da cabeça
 			const ImVec2 sz = ImGui::CalcTextSize(name.c_str());
 			const float tx = box.head_x - sz.x * 0.5f;
 			const float ty = box.head_y - sz.y - 2.0f;
 
-			/// sombra preta (offset 1px) + texto branco por cima -> legível em qualquer fundo
 			const ImU32 name_col = c_friends::is_friend(name)
 				? IM_COL32(100, 255, 100, 255)
 				: IM_COL32(255, 255, 255, 255);

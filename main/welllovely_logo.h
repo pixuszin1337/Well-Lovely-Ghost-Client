@@ -1,5 +1,4 @@
 #pragma once
-// WELL LOVELY logo -- 200x66 RGBA, gerado de welllovely.png
 static const int welllovely_w = 200;
 static const int welllovely_h = 66;
 static const unsigned char welllovely_rgba[] = {

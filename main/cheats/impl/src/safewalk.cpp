@@ -2,42 +2,8 @@
 #include "../../../../sdk/minecraft/axisaligned/axisalignedbb.h"
 #include <cmath>
 
-/// SafeWalk "de verdade" (estilo mixin do LiquidBounce/FDP), adaptado pra DLL externa.
-///
-/// O vanilla, dentro de Entity.moveEntity, faz: se (isSneaking && onGround), reduz
-/// o movimento X/Z em passos de 0.05 enquanto a bbox deslocada por (x, -1, z) não
-/// tiver colisão com bloco nenhum — é isso que "cola" o sneak na beirada.
-///
-/// De fora do processo não dá pra rodar código no meio do tick. O truque:
-/// 1. Prever o motion TOTAL do próximo tick = motion atual (carryover pós-atrito)
-///    + componente "fresca" que o jogo vai somar (input/yaw/speed — fórmula
-///    determinística de EntityLivingBase.moveRelative + getAIMoveSpeed).
-/// 2. Rodar o clamp vanilla (passos de 0.05) sobre o total previsto.
-/// 3. Escrever de volta motion = total_aparado - componente_fresca. Quando o tick
-///    somar a componente fresca em cima, o resultado cai exatamente na borda.
-///
-/// A JANELA CEGA E O "MODO MARGEM":
-/// O MC drena o teclado/mouse UMA VEZ POR TICK (Keyboard.next()/Mouse.next() no
-/// runTick). Ou seja, KeyBinding.pressed, moveForward/moveStrafing e o rotationYaw
-/// só mudam na fronteira do tick — a predição SEMPRE olha input com até 50ms de
-/// atraso. Apertar uma segunda tecla (S+D) nesse intervalo faz o tick real usar
-/// uma direção que a predição nunca viu → erro até ~speed blocos → queda.
-/// Não dá pra eliminar a janela; dá pra torná-la inofensiva:
-///   - o DLL lê o teclado FÍSICO (GetAsyncKeyState, instantâneo, nível OS) e
-///     compara com o que o jogo já consumiu; diferença = mudança pendente;
-///   - mudança pendente (ou tecla/yaw mudou há <60ms) ativa o MODO MARGEM: o
-///     teste de suporte usa a bbox inflada por `speed` (+0.21 no pulo, pelo
-///     boost horizontal de sprint-jump). O tick surpresa pode apontar pra
-///     qualquer direção que ainda existe chão embaixo.
-/// Em regime estável a margem é 0 e o clamp é exato na borda.
-
 namespace
 {
-	/// Existe chão (bloco não-ar) sob a pegada da bbox deslocada por (dx, -1, dz)?
-	/// Teste de sobreposição de intervalos (igual ao vanilla p/ blocos cheios):
-	/// um bloco b suporta se [x0,x1]×[z0,z1] intersecta [b,b+1] de fato (estrito).
-	/// Amostragem de pontos foi descartada: com movimento DIAGONAL ela "acerta" a
-	/// quina do bloco com sobreposição de área zero e deixa escorregar pelo canto.
 	bool has_support_any(std::shared_ptr<c_context> ctx, const s_axisalignedbb& bb, double dx, double dz, int max_drop)
 	{
 		int y_top = (int)std::ceil(bb.minY) - 1;
@@ -73,11 +39,6 @@ namespace
 		return false;
 	}
 
-	/// Versão com margem: o tick surpresa pode somar um erro de até `margin` em
-	/// QUALQUER direção — então exigimos suporte não só no ponto previsto, mas nos
-	/// 4 cantos da caixa de erro (±margin em X e Z). ATENÇÃO: inflar a bbox e usar
-	/// "qualquer bloco" seria o INVERSO (achar suporte fica MAIS fácil e o clamp
-	/// deixa andar mais longe) — já foi bug assim.
 	bool has_support(std::shared_ptr<c_context> ctx, const s_axisalignedbb& bb, double dx, double dz, double margin, int max_drop)
 	{
 		if (!has_support_any(ctx, bb, dx, dz, max_drop))
@@ -92,7 +53,6 @@ namespace
 			&& has_support_any(ctx, bb, dx - margin, dz - margin, max_drop);
 	}
 
-	/// Passo do clamp vanilla: encolhe o eixo em 0.05 até cruzar zero.
 	double shrink_step(double v)
 	{
 		if (v > -0.05 && v < 0.05)
@@ -124,8 +84,6 @@ void c_safewalk::on_tick(std::shared_ptr<c_context> ctx)
 	auto bb = ctx->local->get_bounding_box()->get_native_boundingbox();
 	auto yaw = ctx->local->get_yaw();
 
-	/// Input CONSUMIDO pelo jogo (drenado na fronteira do tick — é o mais próximo
-	/// do que o próximo tick vai usar que dá pra ler do lado de dentro).
 	float forward = 0.0f, strafe = 0.0f;
 	if (!sdk::instance->get_move_input(ctx->minecraft, forward, strafe))
 	{
@@ -133,16 +91,10 @@ void c_safewalk::on_tick(std::shared_ptr<c_context> ctx)
 		strafe = ctx->local->get_movestrafe();
 	}
 
-	/// Componente fresca do próximo tick (Entity.moveRelative com fricção de chão):
-	/// no chão com slipperiness 0.6, o argumento de fricção vira getAIMoveSpeed().
-	/// getAIMoveSpeed() é o valor EXATO (sprint x1.3, poção de Speed); fallback estimado.
 	double speed = ctx->local->get_ai_move_speed();
 	if (speed <= 0.0)
 		speed = ctx->local->is_sprinting() ? 0.13 : 0.1;
 
-	/// ---- modo margem: detecta o que a predição não pode ver ----
-	/// Teclado físico (assume binds padrão WASD — se o user rebindar, fica só o
-	/// gatilho por mudança de estado, que já cobre). Bits: W S A D SPACE SHIFT.
 	auto now = std::chrono::steady_clock::now();
 	unsigned phys =
 		((GetAsyncKeyState('W') & 0x8000) ? 1u : 0u) |
@@ -158,12 +110,10 @@ void c_safewalk::on_tick(std::shared_ptr<c_context> ctx)
 		m_last_change = now;
 	}
 
-	/// Yaw também muda no drain do tick — girar a câmera tem a mesma cegueira.
 	if (std::abs(yaw - m_last_yaw) > 0.01f)
 		m_last_change = now;
 	m_last_yaw = yaw;
 
-	/// Mudança pendente: física difere da consumida (o próximo drain vai absorver).
 	bool pending =
 		((phys & 1u) != 0u) != (forward > 0.5f) ||
 		((phys & 2u) != 0u) != (forward < -0.5f) ||
@@ -172,11 +122,8 @@ void c_safewalk::on_tick(std::shared_ptr<c_context> ctx)
 
 	bool hot = pending || (now - m_last_change) < std::chrono::milliseconds(60);
 
-	/// Em regime permanente na borda, o erro de um tick surpresa é limitado por
-	/// `speed`; pulo sprintado adiciona até 0.2 horizontal.
 	double margin = hot ? speed + ((phys & 16u) ? 0.21 : 0.0) : 0.0;
 
-	/// ---- predição + clamp vanilla ----
 	double fx = 0.0, fz = 0.0;
 	double mag = (double)strafe * strafe + (double)forward * forward;
 	if (mag >= 1.0e-4)
@@ -196,8 +143,6 @@ void c_safewalk::on_tick(std::shared_ptr<c_context> ctx)
 		fz = fw * cy + s * sy;
 	}
 
-	/// Total previsto do próximo tick e clamp vanilla (mesma ordem do moveEntity:
-	/// X sozinho, Z com X aparado, X de novo com os dois).
 	double tx = motion.x + fx;
 	double tz = motion.z + fz;
 
@@ -209,7 +154,6 @@ void c_safewalk::on_tick(std::shared_ptr<c_context> ctx)
 	while (cx != 0.0 && !has_support(ctx, bb, cx, cz, margin, m_safe_drop))
 		cx = shrink_step(cx);
 
-	/// Escreve o carryover tal que carryover + fresca = total aparado.
 	double nx = cx - fx;
 	double nz = cz - fz;
 

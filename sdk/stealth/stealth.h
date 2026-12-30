@@ -1,12 +1,6 @@
 #pragma once
 
-/// Técnicas anti-detecção pra evadir scans do anticheat.
-/// Todas inline pra evitar dependência de .cpp separado.
-
 namespace stealth {
-
-	/// Zera o PE header da DLL manual-mapped em memória.
-	/// Sem header válido, um dump de memória não consegue reconstruir o PE.
 	inline void erase_pe_header(void* base)
 	{
 		if (!base)
@@ -29,9 +23,6 @@ namespace stealth {
 		VirtualProtect(base, header_size, old_protect, &old_protect);
 	}
 
-	/// Limpa flags de debug no PEB do processo atual.
-	/// O custom client lê o PEB via NtQueryInformationProcess + ReadProcessMemory.
-	/// Se BeingDebugged == 1 ou NtGlobalFlag tem flags de heap debug, detecta.
 	inline void clear_debug_flags()
 	{
 #ifdef _WIN64
@@ -48,9 +39,6 @@ namespace stealth {
 #endif
 	}
 
-	/// Esconde a thread atual de debuggers.
-	/// NtSetInformationThread com ThreadHideFromDebugger (0x11) faz a thread
-	/// parar de gerar eventos de debug (breakpoints, exceptions, etc).
 	inline void hide_thread()
 	{
 		using fn_t = LONG(WINAPI*)(HANDLE, ULONG, PVOID, ULONG);
@@ -63,7 +51,6 @@ namespace stealth {
 			fn(GetCurrentThread(), 0x11, nullptr, 0);
 	}
 
-	/// Chama tudo de uma vez: limpa PEB, esconde thread, apaga PE header.
 	inline void apply_all(void* dll_base = nullptr)
 	{
 		clear_debug_flags();

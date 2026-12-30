@@ -1,5 +1,4 @@
 #pragma once
-// Inter Medium font (embedded) -- 343200 bytes
 static const unsigned int inter_ttf_len = 343200;
 static const unsigned char inter_ttf[] = {
 0,1,0,0,0,16,1,0,0,4,0,0,71,68,69,70,102,214,96,215,0,0,2,84,0,0,3,250,71,80,79,83,
