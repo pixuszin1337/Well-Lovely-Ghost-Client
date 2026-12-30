@@ -142,67 +142,70 @@ void welllovely::c_welllovely::run()
 {
 	sdk::instance = std::make_unique<sdk::c_minecraft>();
 
-	modules::instance = std::make_unique<modules::c_manager>();
+	auto manager = std::make_unique<modules::c_manager>();
 
 	/// Registra todos os módulos (a ordem define a ordem dentro da aba/categoria).
-	modules::instance->add<c_reach>();
-	modules::instance->add<c_aimbot>();
-	modules::instance->add<c_autoclicker>();
-	modules::instance->add<c_backtrack>();
-	modules::instance->add<c_hitselect>();
-	modules::instance->add<c_reachlimiter>();
-	modules::instance->add<c_clickassist>();
-	modules::instance->add<c_strafe>();
-	modules::instance->add<c_sprint>();
-	modules::instance->add<c_esp>();
-	modules::instance->add<c_tracers>();
-	modules::instance->add<c_nametags>();
-	modules::instance->add<c_nickhider>();
-	modules::instance->add<c_velocity>();
-	modules::instance->add<c_hitboxes>();
-	modules::instance->add<c_fullbright>();
-	modules::instance->add<c_streamproof>();
-	modules::instance->add<c_nofall>();
-	modules::instance->add<c_triggerbot>();
-	modules::instance->add<c_fastplace>();
-	modules::instance->add<c_nohurtcam>();
-	modules::instance->add<c_step>();
-	modules::instance->add<c_safewalk>();
-	modules::instance->add<c_noslowdown>();
-	modules::instance->add<c_criticals>();
-	modules::instance->add<c_nohitdelay>();
-	modules::instance->add<c_keepsprint>();
-	modules::instance->add<c_wtap>();
-	modules::instance->add<c_invwalk>();
-	modules::instance->add<c_nojumpdelay>();
-	modules::instance->add<c_instantstop>();
-	modules::instance->add<c_nousedelay>();
-	modules::instance->add<c_gamespeed>();
-	modules::instance->add<c_fastaccel>();
-	modules::instance->add<c_friends>();
-	modules::instance->add<c_notifications>();
-	modules::instance->add<c_antidebuff>();
-	modules::instance->add<c_nullmove>();
-	modules::instance->add<c_sprintreset>();
-	modules::instance->add<c_fastmine>();
-	modules::instance->add<c_autoweapon>();
-	modules::instance->add<c_modoverlay>();
-	modules::instance->add<c_indicators>();
-	modules::instance->add<c_pointers>();
-	modules::instance->add<c_teams>();
-	modules::instance->add<c_antibot>();
-	modules::instance->add<c_autotool>();
-	modules::instance->add<c_autosoup>();
-	modules::instance->add<c_refill>();
-	modules::instance->add<c_autopot>();
-	modules::instance->add<c_chestesp>();
-	modules::instance->add<c_itemesp>();
-	modules::instance->add<c_trajectories>();
-	modules::instance->add<c_clutch>();
-	modules::instance->add<c_bridgeassist>();
-	modules::instance->add<c_blockin>();
-	modules::instance->add<c_autodestruct>();
-	modules::instance->add<c_configs>();
+	manager->add<c_reach>();
+	manager->add<c_aimbot>();
+	manager->add<c_autoclicker>();
+	manager->add<c_backtrack>();
+	manager->add<c_hitselect>();
+	manager->add<c_reachlimiter>();
+	manager->add<c_clickassist>();
+	manager->add<c_strafe>();
+	manager->add<c_sprint>();
+	manager->add<c_esp>();
+	manager->add<c_tracers>();
+	manager->add<c_nametags>();
+	manager->add<c_nickhider>();
+	manager->add<c_velocity>();
+	manager->add<c_hitboxes>();
+	manager->add<c_fullbright>();
+	manager->add<c_streamproof>();
+	manager->add<c_nofall>();
+	manager->add<c_triggerbot>();
+	manager->add<c_fastplace>();
+	manager->add<c_nohurtcam>();
+	manager->add<c_step>();
+	manager->add<c_safewalk>();
+	manager->add<c_noslowdown>();
+	manager->add<c_criticals>();
+	manager->add<c_nohitdelay>();
+	manager->add<c_keepsprint>();
+	manager->add<c_wtap>();
+	manager->add<c_invwalk>();
+	manager->add<c_nojumpdelay>();
+	manager->add<c_instantstop>();
+	manager->add<c_nousedelay>();
+	manager->add<c_gamespeed>();
+	manager->add<c_fastaccel>();
+	manager->add<c_friends>();
+	manager->add<c_notifications>();
+	manager->add<c_antidebuff>();
+	manager->add<c_nullmove>();
+	manager->add<c_sprintreset>();
+	manager->add<c_fastmine>();
+	manager->add<c_autoweapon>();
+	manager->add<c_modoverlay>();
+	manager->add<c_indicators>();
+	manager->add<c_pointers>();
+	manager->add<c_teams>();
+	manager->add<c_antibot>();
+	manager->add<c_autotool>();
+	manager->add<c_autosoup>();
+	manager->add<c_refill>();
+	manager->add<c_autopot>();
+	manager->add<c_chestesp>();
+	manager->add<c_itemesp>();
+	manager->add<c_trajectories>();
+	manager->add<c_clutch>();
+	manager->add<c_bridgeassist>();
+	manager->add<c_blockin>();
+	manager->add<c_autodestruct>();
+	manager->add<c_configs>();
+
+	/// O hook de render já está ativo: publica só depois que a lista está completa.
+	modules::instance = std::move(manager);
 
 	config::load_last();
 
@@ -222,6 +225,8 @@ void welllovely::c_welllovely::run()
 
 		if (tick_env->ExceptionCheck())
 			tick_env->ExceptionClear();
+
+		modules::instance->process_commands();
 
 		{
 			auto minecraft_inst = sdk::instance->get_minecraft();

@@ -55,7 +55,7 @@ namespace {
             auto& section = doc[m->name];
             section = data.values();
             section["enabled"] = m->enabled ? "1" : "0";
-            section["keybind"] = std::to_string(m->keybind);
+            section["keybind"] = std::to_string(m->keybind.load());
         }
 
         config_data visuals_data;

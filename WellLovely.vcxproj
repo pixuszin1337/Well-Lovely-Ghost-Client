@@ -211,6 +211,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="main\cheats\cheat.h" />
+    <ClInclude Include="main\cheats\command_queue.h" />
     <ClInclude Include="main\cheats\config.h" />
     <ClInclude Include="main\cheats\ini.h" />
     <ClInclude Include="main\cheats\module.h" />

@@ -4,6 +4,8 @@
 #include "config.h"
 #include "../ui.h" /// ui::toggle e outros widgets custom do menu
 
+#include <atomic>
+
 /// Categorias que viram abas no menu (a ordem de iteração é definida no menu)
 enum class e_category { combat, movement, player, render, utils, block, misc };
 
@@ -29,9 +31,10 @@ class c_module {
 public:
 	std::string name;
 	e_category  category;
-	bool        enabled = false;
+	/// Lidos por qualquer thread; escritos só pela thread de tick (via c_manager::post).
+	std::atomic<bool> enabled{ false };
 	bool        was_enabled = false; /// estado no tick anterior (pra detectar quando desliga)
-	int         keybind = 0; /// VK code (A-Z = 0x41..0x5A), 0 = sem bind
+	std::atomic<int>  keybind{ 0 }; /// VK code (A-Z = 0x41..0x5A), 0 = sem bind
 	bool        show_toggle = true; /// false = sem toggle/keybind no menu (ex: Configs)
 
 	c_module(std::string n, e_category c, int key = 0)

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "command_queue.h"
 #include "module.h"
 
 namespace modules {
@@ -7,7 +8,11 @@ namespace modules {
 	class c_manager {
 		std::vector<std::shared_ptr<c_module>> _modules;
 
-		c_module* _binding = nullptr;
+		std::atomic<c_module*> _binding{ nullptr };
+		command_queue _commands;
+
+		static void flip(c_module& m) { m.enabled = !m.enabled; }
+
 	public:
 		template<class T, class... A>
 		void add(A&&... args)
@@ -15,9 +20,17 @@ namespace modules {
 			_modules.push_back(std::make_shared<T>(std::forward<A>(args)...));
 		}
 
+		/// Agenda uma mudança de estado para a thread de tick.
+		void post(command_queue::command cmd) { _commands.post(std::move(cmd)); }
+
+		/// Chamar apenas na thread de tick, inclusive fora de um mundo (o menu funciona lá).
+		void process_commands() { _commands.drain(); }
+
+		/// Os módulos vivem até o fim do processo, então o ponteiro continua válido na fila.
+		void toggle(c_module* m) { post([m] { flip(*m); }); }
+
 		void on_tick(std::shared_ptr<c_context> ctx)
 		{
-	
 			for (auto& m : _modules)
 			{
 				if (m->enabled)
@@ -35,9 +48,11 @@ namespace modules {
 			if (!vk)
 				return;
 
-			for (auto& m : _modules)
-				if (m->keybind == vk)
-					m->enabled = !m->enabled;
+			post([this, vk] {
+				for (auto& m : _modules)
+					if (m->keybind == vk)
+						flip(*m);
+			});
 		}
 
 		/// Começa a capturar uma nova tecla para o módulo m (chamado pelo botão do menu)
@@ -53,10 +68,9 @@ namespace modules {
 		/// senão, faz o toggle normal.
 		void feed_key(int vk)
 		{
-			if (_binding)
+			if (c_module* m = _binding.exchange(nullptr))
 			{
-				_binding->keybind = (vk == VK_ESCAPE) ? 0 : vk;
-				_binding = nullptr;
+				post([m, vk] { m->keybind = (vk == VK_ESCAPE) ? 0 : vk; });
 				return;
 			}
 

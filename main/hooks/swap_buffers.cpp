@@ -547,7 +547,7 @@ int __stdcall welllovely::hooks::swap_buffers_hk(HDC hdc) {
 						ImGui::SameLine(0, 0);
 						ImGui::InvisibleButton("##tog", ImVec2(tw + 8, line_h));
 						if (ImGui::IsItemClicked())
-							m->enabled = !m->enabled;
+							modules::instance->toggle(m.get());
 						tog_hov = ImGui::IsItemHovered();
 					}
 
